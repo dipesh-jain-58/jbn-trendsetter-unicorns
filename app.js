@@ -35,7 +35,32 @@ async function render(){
  document.title=m.name+' | JBN Unicorns'
  const div=el('div'),btn=el('a','Request an introduction ↗')
  btn.className='btn';btn.href=share('Hi, could you introduce me to '+m.name+' from Trendsetter Unicorns? I’m interested in '+m.category+'.')
- div.append(el('small',roles[slug(m)]||'Chapter member'),el('h1',m.name),el('h2',m.company),el('p',m.category),btn,el('p','Select your chapter contact in WhatsApp to send this request.'))
+ const details=el('dl')
+ const add=(title,value,href)=>{
+ if(!value)return
+ const dd=el('dd'),item=el(href?'a':'span',value)
+ if(href)item.href=href
+ dd.append(item);details.append(el('dt',title),dd)
+ }
+ div.append(el('small',roles[slug(m)]||'Chapter member'),el('h1',m.name),el('h2',m.company),el('p',m.category))
+ const response=await fetch('/api/members?id='+encodeURIComponent(slug(m)),{cache:'no-store'})
+ const c=response.ok?await response.json():{}
+ const digits=c.phone?.replace(/\D/g,'')||''
+ const phone=/^91\d{10}$/.test(digits)
+ const mail=/^[^@\s]+@[^@\s]+\.\w+$/.test(c.email||'')
+ add('Phone',c.phone&&c.phone+(phone?'':' · verify number'),phone?'tel:+'+digits:null)
+ add('Email',c.email&&c.email+(mail?'':' · verify address'),mail?'mailto:'+c.email:null)
+ add('Business area',c.area)
+ add('1-to-1 meeting',c.meeting)
+ add('Website',c.website,c.website?'https://'+c.website:null)
+ for(const handle of c.social?.split(/,\s*/)||[])add('Social',handle,/^@?[\w.]+$/.test(handle)?'https://instagram.com/'+handle.replace(/^@/,''):null)
+ add('Chapter role',c.role)
+ add('Recognition',c.recognition?.join(' · '))
+ div.append(details)
+ if(!c.phone)div.append(el('p',map[slug(m)]?'Contact details are unavailable in this view.':'The booklet lists this member in the index only.'))
+ if(phone){btn.href='https://wa.me/'+digits;btn.textContent='Message on WhatsApp ↗'}
+ div.append(btn)
+ if(!phone)div.append(el('p','Select a chapter contact in WhatsApp to request an introduction.'))
  $('#person').append(photo(m),div);return
  }
  let limit=12
