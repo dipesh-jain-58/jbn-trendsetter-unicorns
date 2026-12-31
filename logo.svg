@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 410">
+<defs>
+<linearGradient id="c" x2="0" y2="1"><stop stop-color="#00d9ff"/><stop offset=".75" stop-color="#00baff"/><stop offset="1" stop-color="#43549a"/></linearGradient>
+<linearGradient id="r" x2="0" y2="1"><stop stop-color="#fc2747"/><stop offset=".6" stop-color="#ff0025"/><stop offset="1" stop-color="#ad2656"/></linearGradient>
+<linearGradient id="a" x2="0" y2="1"><stop stop-color="#00eaff"/><stop offset=".55" stop-color="#83ffff"/><stop offset="1" stop-color="#00bbdb"/></linearGradient>
+<linearGradient id="s" x2="0" y2="1"><stop stop-color="#fa0027"/><stop offset="1" stop-color="#9bdcff"/></linearGradient>
+</defs>
+<g stroke="#cdffff" stroke-width="1.6">
+<path fill="url(#c)" d="M220 31C60 36 44 263 210 291L182 142 161 155 199 260C81 219 104 62 220 55Z"/>
+<path fill="url(#r)" d="M220 31C380 36 396 263 230 291L256 135 279 146 241 260C359 219 336 62 220 55Z"/>
+<path fill="url(#s)" d="M205 80L220 266 235 80Z M159 151L207 281 184 148Z"/>
+<path fill="url(#c)" d="M254 135L232 278 278 143Z"/>
+<path fill="url(#a)" d="M220 3Q196 68 173 98L220 81 267 98Q241 63 220 3Z M166 118L152 173 175 157 201 160Z M278 104L240 147 267 145 292 162Z"/>
+</g>
+<g font-family="Arial,sans-serif" font-weight="1000" font-size="52" text-anchor="middle" fill="url(#c)" stroke="#00799a"><text x="220" y="350" textLength="430" lengthAdjust="spacingAndGlyphs">TRENDSETTER</text><text x="220" y="403" textLength="315" lengthAdjust="spacingAndGlyphs">UNICORNS</text></g></svg>
