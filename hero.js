@@ -18,10 +18,10 @@ function hero(){
  for(const [i,radius] of [2.01,2.25,2.52].entries()){
   const plane=new Group()
   plane.rotation.set([.34,-.46,.55][i],[.25,.32,-.24][i],i)
-  const ring=new Mesh(new TorusGeometry(radius,i===0?.026:.009,8,160),material([0x00bce8,0x3e9cd4,0x82d9f5][i]))
+  const ring=new Mesh(new TorusGeometry(radius,i===0?.026:.009,8,160),material([0xce303f,0x20a8d3,0x20a8d3][i]))
   plane.add(ring);group.add(plane)
   for(let j=0;j<4;j++){
-   const dot=new Mesh(pearl,material([0x00bde9,0x0d4483,0xffffff][(i+j)%3]))
+   const dot=new Mesh(pearl,material([0x20a8d3,0xce303f,0xffffff][(i+j)%3]))
    dot.scale.setScalar([.088,.052,.115,.067][j])
    const angle=j*Math.PI/2+i*.35
    dot.position.set(radius*Math.cos(angle),radius*Math.sin(angle),0)

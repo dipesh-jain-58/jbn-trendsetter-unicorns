@@ -1,6 +1,6 @@
 # Trendsetter Unicorns design system
 
-The light theme uses white and ice blue for roughly 60% of the page, navy for 30% and cyan for 10%. The balance is a visual target across sections. Dark mode reverses the surface and text contrast. The original logo keeps its colours.
+The light theme uses white and ice blue for roughly 60% of the page, cyan and deeper blue shades for 30% and red for 10%. The logo colours are cyan #20A8D3 and red #CE303F. Text uses contrast-adjusted variants. The balance is a visual target across sections. Dark mode reverses the surface and text contrast. The original logo keeps its colours.
 
 ## Layout
 
