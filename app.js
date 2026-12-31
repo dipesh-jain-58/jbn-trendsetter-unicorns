@@ -5,8 +5,11 @@ themeButton.onclick=()=>{mode(!document.body.classList.contains('dark-mode'));tr
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open'))toggle.click()})
 const animate=window.gsap&&matchMedia('(prefers-reduced-motion:no-preference)').matches
 if(animate){
+ gsap.registerPlugin(ScrollTrigger)
+ ScrollTrigger.batch('.strip a,footer a',{once:true,start:'top 98%',onEnter:items=>gsap.from(items,{y:12,opacity:0,stagger:.08,duration:.5})})
  if(window.Lenis&&matchMedia('(pointer:fine)').matches){
  const scroll=new Lenis({duration:1.05})
+ scroll.on("scroll",ScrollTrigger.update)
  gsap.ticker.add(t=>scroll.raf(t*1000))
  }
  gsap.from('h1,.copy p,.actions',{y:24,opacity:0,stagger:.09,duration:.72,ease:'power3.out'})
@@ -74,9 +77,13 @@ async function render(){
  grid.append(a)
  }
  if($('#more')){$('#more').hidden=found.length<=limit;$('[role=status]').textContent=found.length?'Showing '+grid.children.length+' of '+found.length+' members':'No matches. Try a different name or category.'}
- if(animate&&!query&&limit===12)gsap.from('.cards a',{opacity:0,y:18,duration:.38,stagger:.035})
+ if(animate&&!query&&limit===12)gsap.from(grid.children,{opacity:0,y:24,duration:.48,stagger:.045,scrollTrigger:{trigger:grid,start:'top 95%',once:true}})
  }
  if($('#more')){$('#more').onclick=()=>{limit+=12;draw()};$('input').oninput=()=>{limit=12;draw()}}
  draw()
 }
 if($('.cards,#person'))render().catch(()=>($('.cards,#person').textContent='The directory is temporarily unavailable. Please try again later.'))
+
+document.addEventListener('click',event=>{
+ if(nav.classList.contains('open')&&!event.target.closest('header'))toggle.click()
+})
