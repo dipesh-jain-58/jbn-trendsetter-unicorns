@@ -6,12 +6,16 @@ const pages={index:'Home',about:'About',members:'Members',leadership:'Leadership
 const link=k=>'<a href="'+k+'.html">'+pages[k]+'</a>'
 const button=(k,label=pages[k])=>'<a class="btn" href="'+k+'.html">'+label+' <span>↗</span></a>'
 const title=(label,h)=>'<small>'+label+'</small><h1>'+h+'</h1>'
+const founders=`<section class="founders" id="founders" aria-labelledby="founder-title"><small>JITO Bangalore South Chapter Foundation</small><h2 id="founder-title">Our Founders</h2><div class="founder-pair">
+<figure><div><img src="portraits/f219.webp" alt="Vikas Nagori"></div><figcaption><h3>Vikas Nagori</h3>Convener (JBN)</figcaption></figure>
+<figure><div><img src="portraits/f226.webp" alt="Ashwin Jain"></div><figcaption><h3>Ashwin Jain</h3>Co-convener (JBN)</figcaption></figure>
+</div></section>`
 const content={
 index:`<section class="hero"><div class="copy">${title('JITO Bangalore South Chapter','Trendsetter<br><em>Unicorns</em>')}<p>Meet the Jain entrepreneurs and professionals behind Pagariya JBN Trendsetter Unicorns in Bengaluru.</p><div class="actions">${button('members','Meet our members')}<a href="about.html">Our story &nbsp; →</a></div></div><div class="art"><div class="orb"></div><canvas aria-hidden="true"></canvas><img src="team.webp" alt="Karan Surana, Alpesh Shah and Deepak Gadiya" onerror="this.src='logo.png';this.onerror=null"></div></section>
 <section class="strip"><a href="members.html">Member directory ↗</a><a href="leadership.html">Chapter leadership ↗</a><a href="events.html">Meetings &amp; events ↗</a></section>
-<section class="wrap"><small>Business directory</small><div class="row browse"><h2>Browse by category</h2><a href="members.html">All members →</a></div><div class="categories"></div></section>`,
+<section class="wrap"><small>Business directory</small><div class="row browse"><h2>Browse by category</h2><a href="members.html">All members →</a></div><div class="categories"></div></section>${founders}`,
 members:`${title('Business directory','Our members')}<div class="filters"><select id="category" aria-label="Business category"><option value="">All categories</option></select><input type="search" aria-label="Find a member" placeholder="Search by name, business or category"></div><p role="status"></p><div class="cards"></div><button id="more" hidden>Show more members ↓</button>`,
-leadership:title('Chapter team','Leadership')+'<div class="cards leaders"></div>',
+leadership:title('Chapter team','Leadership')+'<div class="cards leaders"></div>'+founders,
 profile:'<a href="members.html">← All members</a><div id="person"></div>',
 about:`${title('About us','Our chapter')}<p>Pagariya JBN Trendsetter Unicorns is part of the JITO Business Network in Bengaluru South. Our members range from architects and manufacturers to designers and financial advisers.</p><h2>How referrals work</h2><p>Say a restaurant owner needs new packaging. A member who knows a local box manufacturer can ask both parties for permission, make an introduction and follow up after the first conversation.</p>${button('members','Explore the directory')}`,
 events:`${title('Events','Chapter meetings')}<p>Guests can introduce their business and tell members what kind of referral would help them. Bring a short example of a customer you serve.</p><h2>Next meeting</h2><p>The date and venue haven’t been posted yet. Ask your inviting member for the schedule before travelling.</p>${button('join','Request an invitation')}`,
