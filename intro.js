@@ -10,7 +10,7 @@
   const phase=(a,b)=>ease((t-a)/(b-a))
   const progress=100*phase(0,2.38)
   const fold=phase(2.42,2.96),zoom=clamp((t-3.14)/.54)
-  c.fillStyle='#000';c.fillRect(0,0,W,H)
+  c.fillStyle=background;c.fillRect(0,0,W,H)
   c.save()
   c.fillStyle='#fff'
   c.globalAlpha=1-phase(3.15,3.47)
@@ -34,7 +34,7 @@
   c.translate(W/2,H/2+unit*fold*(1-zoom))
   c.scale(scale,scale)
   if(t<2.42){
-   c.fillStyle='#303030';c.fillRect(-4,-.5,8,1)
+   c.fillStyle='#ffffff44';c.fillRect(-4,-.5,8,1)
    c.fillStyle='#fff';c.fillRect(-4,-.5,8*progress/100,1)
   }else{
    c.fillStyle='#fff';c.fillRect(-1,-.5,2,1)
@@ -47,9 +47,16 @@
   c.restore()
   box.style.opacity=1-phase(3.65,3.99)
  }
+ let background
  function resize(){
   const ratio=Math.min(2,devicePixelRatio,1920/innerWidth)
   canvas.width=innerWidth*ratio;canvas.height=innerHeight*ratio
+  background=c.createLinearGradient(0,0,canvas.width,canvas.height)
+  background.addColorStop(0,'#009edb')
+  background.addColorStop(.27,'#064cb5')
+  background.addColorStop(.52,'#281346')
+  background.addColorStop(.79,'#af073c')
+  background.addColorStop(1,'#fa1636')
  }
  function finish(){
   if(!active)return
@@ -77,8 +84,8 @@
  motion.addEventListener('change',finish)
  document.querySelector('#replay').onclick=play
  try{
-  if(!location.hash&&!motion.matches&&(!sessionStorage.unicornRoll||location.search==='?intro')){
-   sessionStorage.unicornRoll='1';play()
+  if(!location.hash&&!motion.matches&&(!sessionStorage.unicornGradient||location.search==='?intro')){
+   sessionStorage.unicornGradient='1';play()
   }
  }catch{}
 })()
