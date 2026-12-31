@@ -44,20 +44,30 @@
     c.globalAlpha*=f*.86;c.fillRect(-1.2,-68-h-12*(1-end),2.4,h);c.restore()
    }
    for(const s of [-1,1]){
-    const arc=out(1.94,2.98)
-    c.save();c.rotate((1-arc)*pi*1.35*s);c.scale(s,1)
+    const arc=step(1.90,2.84)
+    c.save();c.scale(s,1)
     c.strokeStyle=s===1?red:cyan;c.lineWidth=13;c.lineCap='butt'
-    c.beginPath();c.arc(0,0,64,-pi/2,-pi/2+arc*(pi-.13));c.stroke();c.restore()
+    const base=pi/2-.098
+    c.beginPath();c.arc(0,0,64,base,base-arc*(base+pi/2),true);c.stroke();c.restore()
    }
-   for(const s of [-1,1,0]){
-    const f=out(s?1.76:1.25,s?2.97:2.56)
-    c.save();c.translate(s*(8+29*(1-f)),(1-f)*122);c.rotate(s*.258)
-    const h=s?-25:-85,b=s?67:62,d=s?15:28,l=s?29:51
-    c.fillStyle=s?'#48bafa':red
-    c.beginPath();c.moveTo(-d*.32,h+l*.65);c.lineTo(d*.32,h+l*.65);c.lineTo(0,b+170*(1-travel));c.fill()
-    c.fillStyle=cyan;c.beginPath();c.moveTo(0,h);c.lineTo(d,h+l);c.lineTo(0,h+l*.81);c.lineTo(-d,h+l);c.fill()
+   // Anchor each shaft inside its own half of the ring throughout the pullback.
+   for(const s of [-1,1]){
+    const f=out(1.81,2.88)
+    if(!f)continue
+    c.save();c.scale(s,1)
+    const x=6+24*f,y=69-96*f
+    c.fillStyle=s===1?'#48bafa':'#df355a'
+    c.beginPath();c.moveTo(6,70);c.lineTo(x-10*f,y+19*f);c.lineTo(x+4*f,y+19*f);c.fill()
+    c.translate(x,y);c.scale(f,f);c.rotate(.258)
+    c.fillStyle=cyan;c.fill(new Path2D('M0 -2 L15 28 L0 22 L-15 28 Z'))
     c.restore()
    }
+   const rise=out(1.25,2.56)
+   c.save();c.translate(0,122*(1-rise))
+   c.fillStyle=red
+   c.beginPath();c.moveTo(-8,-46);c.lineTo(8,-46);c.lineTo(0,58+170*(1-travel)**3);c.fill()
+   c.fillStyle=cyan;c.fill(new Path2D('M0 -85 L28 -34 L0 -44 L-28 -34 Z'))
+   c.restore()
    c.globalAlpha=fade;c.drawImage(logo,124,36,992,1120,-72,-88,144,162)
    c.restore();c.globalAlpha=1
    const left=vertical?-142:-76,base=vertical?70:12
