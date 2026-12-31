@@ -20,6 +20,28 @@ const roles={'alpesh-shah':'Referral Head','karan-surana':'Referral Lead','deepa
 const el=(tag,txt)=>{let a=document.createElement(tag);a.textContent=txt||'';return a}
 const share=message=>'https://wa.me/?text='+encodeURIComponent(message)
 if($('form'))$('form').onsubmit=e=>{e.preventDefault();let f=e.target;window.open(share("Hello! I'm "+f.guest.value.trim()+". My business is "+f.work.value.trim()+". May I visit the next JBN Trendsetter Unicorns meeting? Please share the time and venue."),'_blank','noopener')}
+const groups=[
+ ['services','Services','Legal, travel & consulting',/lawyer|secretary|tax|insurance|loans|financial|wealth|wellness|tours|marketing|ERP|design|architect|construction|planner|creator|choreographer|realtor|decorator|printing|influencer|artist|bespoke/i,'M3 7h18v14H3z M8 7V3h8v4 M3 11l9 3 9-3 M12 12v4'],
+ ['manufacturing','Manufacturing','Castings, packaging & apparel',/manufactur|extrusion|corrugated boxes/i,'M2 21V10l7-4v5l7-4v6h1l1-10h3l1 18z M6 17h2m3 0h2m3 0h2'],
+ ['import-export','Import & Export','Appliances & ingredients',/import|export/i,'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0 M12 2q-9 10 0 20Q21 12 12 2 M2 12h20'],
+ ['trade','Trade & Retail','Jewellery, appliances & supplies',/dealer|pharmacy|plywood|appliances|electronics|distribut|wholesale|jewellery|furniture|pumps|essentials|savouries|wires|accessories|gifting|ingredients|disposable|hardware|mattresses|curtains|trophy|sanitaryware|fans|supplier|stationery|marble|backup|artifacts|spices|retail|glass|tiles|panels|lighting|bullion|safety/i,'M2 10l2-7h16l2 7q-2 5-5 1-2 4-5 0-3 4-5 0-3 4-5-1 M4 13v8h16v-8 M10 21v-5h4v5'],
+ ['finance','Finance & Insurance','Tax, loans & investments',/insurance|tax|financial|wealth|loans|secretary/i,'M2 9l10-6 10 6H2z M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20'],
+ ['property','Property & Interiors','Real estate, design & construction',/architect|plots|interior|construction|realtor|plywood|furniture|curtains|marble|tiles|glass|sanitaryware/i,'M3 21V4h11v17M14 10h7v11H2 M7 8h3m-3 4h3m-3 4h3m7-2h1m-1 3h1'],
+ ['technology','Tech & Electrical','IT, electronics & solar',/electronics|ERP|computer|solar|wires|backup|electrical|motors|remotes|led tv/i,'M6 6h12v12H6z M10 10h4v4h-4z M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4'],
+ ['creative','Creative & Events','Design, weddings & media',/graphic|artist|social media|wedding|decorator|choreographer|printing|gifting|trophy/i,'M3 7h4l2-3h6l2 3h4v14H3z M16 14a4 4 0 1 1-8 0 4 4 0 1 1 8 0']
+]
+const matches=(member,g)=>g[3].test(member.category)
+const params=new URLSearchParams(location.search)
+if(page==='index'){
+ const container=$('.categories')
+ for(const [key,name,desc,,path] of groups){
+ const card=el('a');card.href='members.html?category='+key
+ card.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg><span aria-hidden="true">↗</span>'
+ card.append(el('h3',name),el('p',desc));container.append(card)
+ }
+ if(animate)gsap.from(container.children,{y:20,opacity:0,stagger:.05,duration:.45,scrollTrigger:{trigger:container,start:'top 96%',once:true}})
+}
+
 async function render(){
  const [r,map]=await Promise.all([fetch('/api/members'),fetch('portraits/map.json').then(r=>r.json()).catch(()=>({}))])
  if(!r.ok)throw Error()
@@ -33,6 +55,11 @@ async function render(){
  return box
  }
  if(page==='profile'){
+ if(params.has('category')){
+ const back=$('main>a'),args=new URLSearchParams(params);args.delete('id')
+ back.href='members.html?'+args
+ back.textContent='← Back to results'
+ }
  const m=rows.find(m=>slug(m)===new URLSearchParams(location.search).get('id'))
  if(!m){$('#person').textContent='Profile unavailable.';return}
  document.title=m.name+' | JBN Unicorns'
@@ -66,13 +93,34 @@ async function render(){
  if(!phone)div.append(el('p','Select a chapter contact in WhatsApp to request an introduction.'))
  $('#person').append(photo(m),div);return
  }
+ const filter=$('#category')
  let limit=12
+ if(filter){
+ for(const g of groups)filter.add(new Option(g[1]+' ('+rows.filter(m=>matches(m,g)).length+')',g[0]))
+ if(groups.some(g=>g[0]===params.get('category')))filter.value=params.get('category')
+ $('input').value=params.get('q')||''
+ limit=Math.max(12,Math.min(rows.length,Number(params.get('limit'))||12))
+ filter.onchange=()=>{limit=12;draw()}
+ }
  function draw(){
  const query=$('input')?.value.trim().toLowerCase()||''
- const found=page==='index'?rows.slice(0,4):page==='leadership'?rows.filter(m=>roles[slug(m)]):rows.filter(m=>[m.name,m.company,m.category].join(' ').toLowerCase().includes(query))
+ const group=groups.find(g=>g[0]===filter?.value)
+ const found=page==='leadership'?rows.filter(m=>roles[slug(m)]):rows.filter(m=>(!group||matches(m,group))&&[m.name,m.company,m.category,...groups.filter(g=>matches(m,g)).map(g=>g[1])].join(' ').toLowerCase().includes(query))
+ if(filter){
+ const state=new URLSearchParams()
+ if(group)state.set('category',group[0])
+ if(query)state.set('q',$('input').value)
+ if(limit>12)state.set('limit',limit)
+ if(location.protocol!=='file:')history.replaceState(history.state,'','members.html'+(state.size?'?'+state:''))
+ }
  const grid=$('.cards');grid.replaceChildren()
  for(const m of found.slice(0,limit)){
  const a=el('a');a.href='profile.html?id='+slug(m)
+ if(filter){
+ const back=new URLSearchParams({category:filter.value,q:$('input').value,limit:String(limit)})
+ a.href+='&'+back
+ a.onclick=()=>{if(location.protocol!=='file:')history.replaceState({y:scrollY},'')}
+ }
  a.append(photo(m),el('h3',m.name),el('div',page==='leadership'?roles[slug(m)]:m.category),el('p',m.company))
  grid.append(a)
  }
@@ -81,6 +129,7 @@ async function render(){
  }
  if($('#more')){$('#more').onclick=()=>{limit+=12;draw()};$('input').oninput=()=>{limit=12;draw()}}
  draw()
+ if(filter&&history.state?.y)requestAnimationFrame(()=>window.scrollTo(0,history.state.y))
 }
 if($('.cards,#person'))render().catch(()=>($('.cards,#person').textContent='The directory is temporarily unavailable. Please try again later.'))
 
