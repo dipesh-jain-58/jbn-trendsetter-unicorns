@@ -116,8 +116,12 @@ nav a:hover,.row a{box-shadow:0 2px var(--accent)}
 .sponsor-list{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin:48px 0 64px}
 .sponsor-list article{border:1px solid var(--line);border-radius:16px;padding:24px;scroll-margin-top:24px}
 .sponsor-list article:target{border-color:var(--accent);box-shadow:0 0 0 3px #20a8d330}
-.sponsor-list article>div{background:white;height:176px;display:grid;place-items:center;margin-bottom:24px;border-radius:12px}
+.sponsor-list article>a>div{background:white;height:176px;display:grid;place-items:center;margin-bottom:24px;border-radius:12px}
 .sponsor-list img{width:90%;height:144px;object-fit:contain}
 .sponsor-list h2{font-size:26px;margin:16px 0 8px}
 .sponsor-list p{margin:0}
 @media(max-width:900px){.partners a{flex:1;flex-direction:column;gap:4px;padding:0;font-size:10px;letter-spacing:0}.partners img,.partners a:last-child img,.partners a:nth-child(2) img{width:100%;max-width:min(28vw,112px);height:40px}.sponsor-list{grid-template-columns:1fr}.sponsor-list img{max-width:300px}}
+
+.sponsor-list article>a{display:block}
+.sponsor-list article span{display:inline-block;margin-top:16px;color:var(--blue)}
+.sponsor-list article:hover{border-color:var(--accent)}

@@ -55,6 +55,9 @@ async function render(){
  return box
  }
  if(page==='profile'){
+ if(params.get('from')==='sponsors'){
+ const back=$('main>a');back.href='sponsors.html';back.textContent='← Our sponsors'
+ }
  if(params.has('category')){
  const back=$('main>a'),args=new URLSearchParams(params);args.delete('id')
  back.href='members.html?'+args
@@ -72,7 +75,7 @@ async function render(){
  if(href)item.href=href
  dd.append(item);details.append(el('dt',title),dd)
  }
- div.append(el('small',roles[slug(m)]||'Chapter member'),el('h1',m.name),el('h2',m.company),el('p',m.category))
+ div.append(el('small',roles[slug(m)]||'Chapter member'),el('h1',m.name),el('h2',({'ritesh-jain-d':'RD Events','harish-lunia':'HOSA','kuldeep-jain':'Chhajer Properties'})[slug(m)]||m.company),el('p',m.category))
  const response=await fetch('/api/members?id='+encodeURIComponent(slug(m)),{cache:'no-store'})
  const c=response.ok?await response.json():{}
  const digits=c.phone?.replace(/\D/g,'')||''
