@@ -2,72 +2,85 @@
  const box=document.querySelector('#intro'),canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d')
  const logo=new Image(),motion=matchMedia('(prefers-reduced-motion: reduce)')
  const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>.5-.5*Math.cos(Math.PI*clamp(x))
- const layer=document.createElement('canvas');layer.width=layer.height=1000
- const ink=layer.getContext('2d')
- const blue='#00acd7',red='#e12940'
+ const c=ctx,pi=Math.PI,tau=2*pi,navy='#081a38',cyan='#32d5f4',red='#ff3652'
  let frame,start,timeout,active=false
- function brush(x,y,angle,color,size,opacity){
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(size,size);ctx.globalAlpha=opacity
-  ctx.shadowColor='#14243b50';ctx.shadowOffsetX=4;ctx.shadowOffsetY=9;ctx.shadowBlur=9
-  function shape(path,stops,width){
-   const fill=ctx.createLinearGradient(0,-width,0,width)
-   stops.forEach((v,i)=>fill.addColorStop(i/(stops.length-1),v))
-   ctx.fillStyle=fill;ctx.fill(new Path2D(path))
-  }
-  shape('M19 -5 Q45 -6 88 -1.6 Q94 0 88 1.6 Q45 6 19 5Z',['#392113','#b06425','#ffe3a2','#ab5623','#4c2110'],5)
-  shape('M0 -8 Q7 -9 19 -6 L19 6 Q7 9 0 8Z',[color,'#8c512f','#dfa760','#59301a'],8)
-  ctx.shadowColor='transparent'
-  for(let i=-8;i<=8;i++){
-   ctx.strokeStyle=i%2?'#ffedc640':'#49291660';ctx.lineWidth=.48;ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(18,i*.72);ctx.stroke()
-   ctx.strokeStyle=color;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-1,i);ctx.lineTo(5+3*Math.cos(i*7),i*.95);ctx.stroke()
-  }
-  shape('M15 -7L33 -4V4L15 7Z',['#314459','#fefefe','#7890a9','#e4edf2','#344256'],6)
-  for(const n of [16,18,30,32]){ctx.fillStyle='#23364899';ctx.fillRect(n,-(8-n*.12),.65,16-n*.24)}
-  ctx.restore()
+ function circle(x,y,r,color){
+  c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,tau);c.fill()
  }
  function draw(t){
-  const W=canvas.width,H=canvas.height,unit=Math.min(W/265,H/270,3.1*devicePixelRatio)
-  ctx.resetTransform();ctx.clearRect(0,0,W,H);ctx.translate(W/2,H/2);ctx.scale(unit,unit);ctx.translate(-200,-201)
-  ink.setTransform(2.5,0,0,2.5,0,0);ink.clearRect(0,0,400,400)
-  const tools=[]
-  function paint(path,w,start,end,angle,color,size=1){
-   const f=ease((t-start)/(end-start))
-   if(t<start-.28)return
-   const enter=1-ease((t-start+.28)/.28),leave=ease((t-end)/.4)
-   if(f>0){
-    ink.lineWidth=w;ink.lineCap='round';ink.strokeStyle='white';ink.beginPath()
-    for(let i=0;i<=80;i++)ink.lineTo(...path(i/80*f))
-    ink.stroke()
+  const W=canvas.width,H=canvas.height,short=Math.min(W,H)
+  const step=(a,b)=>ease((t-a)/(b-a)),out=(a,b)=>1-(1-clamp((t-a)/(b-a)))**4
+  c.resetTransform();c.globalAlpha=1;c.fillStyle=t<1.46?cyan:navy;c.fillRect(0,0,W,H)
+  c.translate(W/2,H/2)
+  if(t<1.46){
+   const r=short*.115*(1-step(.78,1.18)),turn=tau*1.3*out(0,1.25)
+   for(const s of [0,pi]){
+    const angle=turn+s
+    c.strokeStyle=s?navy:'#e2fdff';c.lineWidth=short*.026*step(0,.24);c.lineCap='round'
+    c.beginPath();c.arc(0,0,r,angle-2.45*step(.04,.53),angle);c.stroke()
+    circle(r*Math.cos(angle),r*Math.sin(angle),short*.03*step(0,.18),s?navy:'#e2fdff')
    }
-   if(leave<1){
-    const [x,y]=path(f),a=angle(f),drift=enter*48+leave*85
-    tools.push([x+Math.cos(a)*drift,y+Math.sin(a)*drift,a,color,size,1-enter-leave])
+   circle(0,0,short*.042*step(.46,1)+Math.hypot(W,H)*.53*clamp((t-.98)/.48)**3,navy)
+  }
+  if(t>1.21){
+   const lock=step(3.05,3.96),vertical=W/H<1.04
+   const unit=Math.min(W/(vertical?405:660),H/(vertical?480:340))
+   const travel=step(1.34,2.68)
+   c.scale(unit,unit)
+   const x=vertical?0:-169*lock,y=vertical?-65*lock:0
+   const scale=(1.3+.13*(1-lock)-.48*lock)*(1+5.2*(1-travel)**2)
+   c.save();c.translate(x,y);c.scale(scale,scale)
+   const fade=step(2.96,3.28)
+   c.globalAlpha=(1-fade)*step(1.21,1.56)
+   const shine=c.createRadialGradient(0,0,0,0,0,133)
+   shine.addColorStop(0,'#0fadd628');shine.addColorStop(1,'#0fadd600')
+   circle(0,0,133,shine)
+   for(let i=0;i<36;i++){
+    const f=step(1.48+i*.012,2.18+i*.012),end=step(2.15+i*.009,2.84+i*.009)
+    if(!f||end===1)continue
+    c.save();c.rotate(i*tau/36+1.6*(1-travel))
+    const h=(1-end)*(16+190*(1-f)**2)
+    c.fillStyle=i%9===0?'#e2fdff':i<18?'#ff4766':'#42dfff'
+    c.globalAlpha*=f*.86;c.fillRect(-1.2,-68-h-12*(1-end),2.4,h);c.restore()
    }
-  }
-  for(const s of [-1,1]){
-   const a=u=>Math.PI/2-s*(.16+u*2.91)
-   paint(u=>[201+64*Math.cos(a(u)),187+64*Math.sin(a(u))],17,.24,1.55,u=>a(u)+s*.38,s<0?blue:red)
-  }
-  for(const s of [-1,1])paint(u=>[200+s*(9+20*u),247-83*u],22,1.13,2.08,()=>s<0?-2.62:-.52,blue,1.15)
-  paint(u=>[200,242-124*u],16,1.44,2.33,()=>-1.16,red,.85)
-  paint(u=>[179+42*u,139-21*Math.sin(Math.PI*u)],26,2.06,2.48,()=>-.85,blue,1.2)
-  paint(u=>[105+190*u,273],16,2.22,3.02,()=>-.46,blue)
-  paint(u=>[254-108*u,295],15,2.52,3.21,()=>2.74,blue)
-  ink.globalCompositeOperation='source-in';ink.drawImage(logo,0,0,400,400);ink.globalCompositeOperation='source-over'
-  ctx.drawImage(layer,0,0,400,400)
-  ctx.globalAlpha=ease((t-3.05)/.25);ctx.drawImage(logo,0,0,400,400);ctx.globalAlpha=1
-  for(const args of tools)brush(...args)
-  if(t>3.76){
-   ctx.resetTransform()
-   for(let i=0;i<3;i++){
-    const y=H*(1.15-1.4*ease((t-3.76-i*.055)/.49))
-    ctx.fillStyle=[red,blue,'#faf9f5'][i]
-    ctx.beginPath();ctx.moveTo(0,y)
-    for(let x=0;x<=W+8;x+=6)ctx.lineTo(x,y+.09*H*(x/W)+Math.sin(x*91)*5+Math.sin(x*.02)*3)
-    ctx.lineTo(W,H+20);ctx.lineTo(0,H+20);ctx.fill()
+   for(const s of [-1,1]){
+    const arc=out(1.94,2.98)
+    c.save();c.rotate((1-arc)*pi*1.35*s);c.scale(s,1)
+    c.strokeStyle=s===1?red:cyan;c.lineWidth=13;c.lineCap='butt'
+    c.beginPath();c.arc(0,0,64,-pi/2,-pi/2+arc*(pi-.13));c.stroke();c.restore()
    }
+   for(const s of [-1,1,0]){
+    const f=out(s?1.76:1.25,s?2.97:2.56)
+    c.save();c.translate(s*(8+29*(1-f)),(1-f)*122);c.rotate(s*.258)
+    const h=s?-25:-85,b=s?67:62,d=s?15:28,l=s?29:51
+    c.fillStyle=s?'#48bafa':red
+    c.beginPath();c.moveTo(-d*.32,h+l*.65);c.lineTo(d*.32,h+l*.65);c.lineTo(0,b+170*(1-travel));c.fill()
+    c.fillStyle=cyan;c.beginPath();c.moveTo(0,h);c.lineTo(d,h+l);c.lineTo(0,h+l*.81);c.lineTo(-d,h+l);c.fill()
+    c.restore()
+   }
+   c.globalAlpha=fade;c.drawImage(logo,128,101,146,160,-73,-87,146,160)
+   c.restore();c.globalAlpha=1
+   const left=vertical?-142:-76,base=vertical?70:12
+   function type(text,size,weight,top,delay,width,color){
+    c.font=weight+' '+size+'px Manrope, sans-serif'
+    const spacing=(width-c.measureText(text).width)/(text.length-1)
+    let offset=left
+    for(let i=0;i<text.length;i++){
+     const f=out(delay+i*.036,delay+i*.036+.54)
+     c.save();c.translate(offset,base+top);c.beginPath();c.rect(-3,-size,2*size,size*1.08);c.clip()
+     c.globalAlpha=f;c.fillStyle=color;c.fillText(text[i],0,size*(1-f));c.restore()
+     offset+=c.measureText(text[i]).width+spacing
+    }
+   }
+   type('JBN TRENDSETTER',19,800,-42,3.52,284,cyan)
+   type('UNICORNS',53,800,14,3.77,284,'#ffffff')
+   const rule=step(4.12,4.8)
+   c.fillStyle=red;c.fillRect(left,base+31,38*rule,2)
+   c.globalAlpha=step(4.27,4.94);c.fillStyle='#c2d8e9';c.font='600 14px Manrope, sans-serif'
+   c.fillText('JITO Bangalore South Chapter',left+48,base+37)
+   c.globalAlpha=1
   }
-  box.style.opacity=1-ease((t-4.32)/.38)
+  box.style.opacity=1-step(5.56,6.12)
  }
  function resize(){
   const ratio=Math.min(2,devicePixelRatio,1920/innerWidth)
@@ -82,7 +95,7 @@
  function tick(now){
   if(!active)return
   const t=(now-start)/1000
-  if(t>=4.7)return finish()
+  if(t>=6.12)return finish()
   draw(t);frame=requestAnimationFrame(tick)
  }
  function play(){
@@ -90,8 +103,8 @@
   active=true;box.style.opacity=1;box.showModal()
   document.documentElement.classList.add('playing')
   resize();addEventListener('resize',resize)
-  timeout=setTimeout(finish,6500)
-  logo.decode().then(()=>{if(active){start=performance.now();tick(start)}}).catch(finish)
+  timeout=setTimeout(finish,8500)
+  Promise.all([logo.decode(),document.fonts.load("800 53px Manrope")]).then(()=>{if(active){start=performance.now();tick(start)}}).catch(finish)
  }
  logo.src='logo.png'
  box.querySelector('button').onclick=finish
@@ -100,8 +113,8 @@
  motion.addEventListener('change',finish)
  document.querySelector('#replay').onclick=play
  try{
-  if(!location.hash&&!motion.matches&&(!sessionStorage.unicornOpening||location.search==='?intro')){
-   sessionStorage.unicornOpening='1';play()
+  if(!location.hash&&!motion.matches&&(!sessionStorage.unicornCinema||location.search==='?intro')){
+   sessionStorage.unicornCinema='1';play()
   }
  }catch{}
 })()
