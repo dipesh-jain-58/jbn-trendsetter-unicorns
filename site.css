@@ -126,7 +126,7 @@ nav a:hover,.row a{box-shadow:0 2px var(--accent)}
 .sponsor-list article span{display:inline-block;margin-top:16px;color:var(--blue)}
 .sponsor-list article:hover{border-color:var(--accent)}
 html.playing,html.playing body{overflow:hidden!important}
-#intro{position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;padding:0;border:0;margin:0;background:#32d5f4;overflow:hidden}
+#intro{position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;padding:0;border:0;margin:0;background:#010308;overflow:hidden}
 #intro::backdrop{background:transparent}
 #intro canvas{display:block;width:100%;height:100%}
 #intro button,#replay{font-size:14px;border:1px solid currentColor;padding:10px 18px;background:transparent;color:inherit}
