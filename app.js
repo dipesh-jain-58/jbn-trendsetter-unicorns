@@ -118,6 +118,10 @@ async function render(){
   index=n?(index+n)%n:0
   glide?.kill()
   cards.forEach((a,i)=>{
+   if(flow&&a.firstElementChild.style.transform){
+    a.firstElementChild.style.transform=''
+    a.querySelectorAll('h3 span').forEach(span=>span.style.transform='')
+   }
    a.tabIndex=flow&&i!==index?-1:0
    a.setAttribute('aria-hidden',String(flow&&i!==index))
    if(!flow){a.hidden=false;a.removeAttribute('style')}
@@ -158,8 +162,8 @@ async function render(){
    window.scrollBy(0,Math.min(top-12,Math.max(0,bottom-innerHeight+20)))
   }
   layout.onclick=()=>{asGrid=!asGrid;arrange();frameDirectory()}
-  document.fonts.ready.then(()=>requestAnimationFrame(frameDirectory))
-  window.addEventListener('resize',frameDirectory)
+
+
   $('#previous').onclick=()=>move(-1)
   $('#next').onclick=()=>move(1)
   $('.directory').onkeydown=e=>{
@@ -185,17 +189,21 @@ async function render(){
    if(Math.abs(amount)<3||now-last<280)return
    last=now;move(Math.sign(amount))
   }
-  // Keep the viewport still even over the gaps, filters and page margins.
+  // Scope member gestures to the portraits and their captions.
   window.addEventListener('wheel',e=>{
    if(!browsing()||e.ctrlKey)return
+   if(!e.target.closest('.flow a')){
+    if(scrollY<=0&&e.deltaY<0)gesture(e.deltaY)
+    return
+   }
    e.preventDefault()
    e.stopImmediatePropagation()
    const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY)
-   gesture((horizontal?e.deltaX:e.deltaY)*(e.deltaMode?32:1),horizontal)
+   gesture((horizontal?e.deltaX:e.deltaY)*(e.deltaMode?32:1),true)
   },{capture:true,passive:false})
   window.addEventListener('touchstart',e=>{
    swipe=null
-   if(!browsing()||e.touches.length!==1)return
+   if(!browsing()||e.touches.length!==1||!e.target.closest('.flow a'))return
    swipe=e.touches[0]
   },{passive:true})
   window.addEventListener('touchmove',e=>{
@@ -206,8 +214,7 @@ async function render(){
    e.preventDefault()
    if(Math.abs(dy)>48){
     swipe=false;suppress=true
-    if(dy<0)previousPage()
-    else move(1)
+    move(Math.sign(dy))
    }
   },{passive:false,capture:true})
   window.addEventListener('keydown',e=>{
@@ -237,6 +244,45 @@ async function render(){
    }
   },true)
  }
+ // Only animate visible portraits. The spring returns to neutral when scrolling stops.
+ if(filter&&animate){
+  let y=scrollY,tilt=0,raf=0,stamp=0,previous=[]
+  function updateGrid(now){
+   raf=0
+   const dt=Math.max(8,Math.min(50,now-stamp))
+   stamp=now
+   const speed=Math.max(-1,Math.min(1,(scrollY-y)/dt/2))
+   y=scrollY
+   tilt+=(speed-tilt)*(1-Math.exp(-dt/(speed?45:115)))
+   if(Math.abs(tilt)<.005&&!speed)tilt=0
+   if(stage.classList.contains('flow'))return
+   const visible=Array.from(stage.children).filter(a=>{
+    const rect=a.getBoundingClientRect()
+    return rect.bottom>-100&&rect.top<innerHeight+100
+   })
+   const directions=visible.map(card=>card.offsetLeft<innerWidth*.5?1:-1)
+   for(const card of previous){
+    if(visible.includes(card))continue
+    card.firstElementChild.style.transform=''
+    card.querySelectorAll('h3 span').forEach(span=>span.style.transform='')
+   }
+   previous=visible
+   for(const [i,card] of visible.entries()){
+    const dir=directions[i]
+    const photo=card.firstElementChild
+    photo.style.transform=tilt?'perspective(900px) rotateX('+tilt*9+'deg) rotateZ('+dir*tilt*3+'deg) scale('+(1-Math.abs(tilt)*.045)+')':''
+    const letters=card.querySelectorAll('h3 span')
+    letters.forEach((span,i)=>{
+     span.style.transform=tilt?'translateY('+Math.sin(i*.48+y*.008)*tilt*.42+'em)':''
+    })
+   }
+   if(tilt)raf=requestAnimationFrame(updateGrid)
+  }
+  window.addEventListener('scroll',()=>{
+   if(!asGrid||!matchMedia('(prefers-reduced-motion:no-preference)').matches){y=scrollY;return}
+   if(!raf)raf=requestAnimationFrame(updateGrid)
+  },{passive:true})
+ }
  function draw(event){
  if(event)index=0
  const query=$('input')?.value.trim().toLowerCase()||''
@@ -257,6 +303,17 @@ async function render(){
  a.onclick=()=>{if(location.protocol!=='file:')history.replaceState({y:scrollY,index,asGrid},'')}
  }
  a.append(photo(m),el('h3',m.name),el('div',page==='leadership'?roles[slug(m)]:m.category),el('p',m.company))
+ if(filter){
+  const heading=a.querySelector('h3')
+  heading.setAttribute('aria-label',m.name)
+  heading.replaceChildren()
+  for(const part of m.name.split(' ')){
+   if(heading.childNodes.length)heading.append(' ')
+   const word=el('b')
+   for(const char of part)word.append(el('span',char))
+   heading.append(word)
+  }
+ }
  grid.append(a)
  }
  if(filter)arrange()
@@ -278,7 +335,7 @@ document.addEventListener('click',event=>{
 const destination=$('.nextPage'),passage=$('.passage')
 if(destination&&animate){
  let amount=0,reset,leaving=false,touchStart
- const bottom=()=>!$('.cards.flow')&&scrollY+innerHeight>=document.documentElement.scrollHeight-3
+ const bottom=()=>scrollY+innerHeight>=document.documentElement.scrollHeight-3
  function fill(value){
   amount=Math.min(1,Math.max(0,value))
   destination.style.setProperty('--fill',amount)
@@ -304,7 +361,7 @@ if(destination&&animate){
  window.addEventListener('wheel',e=>{
   if(!e.ctrlKey&&!e.target.closest('.flow a')&&e.deltaY>0)push(Math.min(.34,e.deltaY*(e.deltaMode?32:1)/360))
  },{passive:true})
- window.addEventListener('touchstart',e=>{touchStart=bottom()?e.touches[0].clientY:null},{passive:true})
+ window.addEventListener('touchstart',e=>{touchStart=bottom()&&!e.target.closest(".flow a")?e.touches[0].clientY:null},{passive:true})
  window.addEventListener('touchmove',e=>{
   if(touchStart==null)return
   const y=e.touches[0].clientY
