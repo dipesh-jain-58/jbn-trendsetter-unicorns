@@ -8,7 +8,7 @@ if(animate){
  gsap.registerPlugin(ScrollTrigger)
  ScrollTrigger.batch('.strip a,footer a',{once:true,start:'top 98%',onEnter:items=>gsap.from(items,{y:12,opacity:0,stagger:.08,duration:.5})})
  if(window.Lenis&&matchMedia('(pointer:fine)').matches){
- const scroll=new Lenis({duration:1.05})
+ const scroll=new Lenis({duration:1.05,prevent:node=>node.matches?.(".flow .photo")})
  scroll.on("scroll",ScrollTrigger.update)
  gsap.ticker.add(t=>scroll.raf(t*1000))
  }
@@ -103,7 +103,77 @@ async function render(){
  $('input').value=params.get('q')||''
  filter.onchange=draw
  }
- function draw(){
+ let index=history.state?.index||0,asGrid=history.state?.asGrid??!animate
+ const stage=$('.cards'),layout=$('#layout'),controls=$('.flowNav')
+ function arrange(){
+  const cards=Array.from(stage.children),n=cards.length
+  const flow=!asGrid&&n>1
+  stage.classList.toggle('flow',flow)
+  layout.hidden=n<2
+  layout.textContent=asGrid?'Cover flow':'Grid view'
+  controls.hidden=!flow
+  index=n?(index+n)%n:0
+  cards.forEach((a,i)=>{
+   let d=(i-index+n)%n
+   if(d>n/2)d-=n
+   const depth=Math.abs(d)
+   a.hidden=flow&&depth>3
+   a.tabIndex=flow&&d!==0?-1:0
+   a.setAttribute('aria-hidden',String(flow&&d!==0))
+   if(!flow){a.removeAttribute('style');return}
+   if(a.hidden)return
+   a.style.zIndex=10-depth
+   a.style.setProperty('--offset',Math.sign(d)*(depth?82+46*(depth-1):0)+'%')
+   a.style.setProperty('--angle',-Math.sign(d)*(depth?42+depth*3:0)+'deg')
+   a.style.setProperty('--size',depth?1-depth*.09:1)
+   a.style.setProperty('--light',1-depth*.16)
+  })
+  if(flow)controls.querySelector('span').textContent=(index+1)+' / '+n
+ }
+ function move(by){
+  if(!stage.classList.contains('flow'))return
+  const focused=stage.contains(document.activeElement)
+  index+=by;arrange()
+  if(focused)stage.children[index].focus({preventScroll:true})
+ }
+ if(filter){
+  layout.onclick=()=>{asGrid=!asGrid;arrange()}
+  $('#previous').onclick=()=>move(-1)
+  $('#next').onclick=()=>move(1)
+  $('.directory').onkeydown=e=>{
+   if(!asGrid&&['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();move(e.key==='ArrowLeft'?-1:1)
+   }
+  }
+  let last=-Infinity,origin,suppress=false
+  stage.addEventListener('wheel',e=>{
+   if(asGrid||controls.hidden||e.ctrlKey||!e.target.closest('.photo'))return
+   const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
+   e.preventDefault()
+   if(Math.abs(delta)<3||performance.now()-last<280)return
+   last=performance.now();move(Math.sign(delta))
+  },{passive:false})
+  stage.onpointerdown=e=>{origin=e.clientX;suppress=false}
+  stage.onpointercancel=()=>{origin=null}
+  stage.onpointerup=e=>{
+   if(origin!=null&&!asGrid&&Math.abs(origin-e.clientX)>32){
+    suppress=true;move(Math.sign(origin-e.clientX))
+   }
+   origin=null
+  }
+  stage.addEventListener('click',e=>{
+   const card=e.target.closest('a')
+   if(!card||asGrid)return
+   const target=Array.prototype.indexOf.call(stage.children,card)
+   if((suppress&&e.detail)||target!==index){
+    e.preventDefault();e.stopPropagation()
+    if(!suppress)move(target-index)
+    suppress=false
+   }
+  },true)
+ }
+ function draw(event){
+ if(event)index=0
  const query=$('input')?.value.trim().toLowerCase()||''
  const group=groups.find(g=>g[0]===filter?.value)
  const found=page==='leadership'?rows.filter(m=>roles[slug(m)]):rows.filter(m=>(!group||matches(m,group))&&[m.name,m.company,m.category,...groups.filter(g=>matches(m,g)).map(g=>g[1])].join(' ').toLowerCase().includes(query))
@@ -119,11 +189,12 @@ async function render(){
  if(filter){
  const back=new URLSearchParams({category:filter.value,q:$('input').value})
  a.href+='&'+back
- a.onclick=()=>{if(location.protocol!=='file:')history.replaceState({y:scrollY},'')}
+ a.onclick=()=>{if(location.protocol!=='file:')history.replaceState({y:scrollY,index,asGrid},'')}
  }
  a.append(photo(m),el('h3',m.name),el('div',page==='leadership'?roles[slug(m)]:m.category),el('p',m.company))
  grid.append(a)
  }
+ if(filter)arrange()
  if(filter)$('[role=status]').textContent=found.length?found.length+(found.length===1?' member':' members'):'No matches. Try a different name or category.'
  if(animate&&!filter)gsap.from(grid.children,{opacity:0,y:24,duration:.48,stagger:.045,scrollTrigger:{trigger:grid,start:'top 95%',once:true}})
  }
