@@ -1,46 +1,29 @@
-const {get,put}=require('@vercel/blob')
-const path='connections/instagram.json',access='private'
-const day=86400000
-async function graph(endpoint,token){
- const r=await fetch('https://graph.instagram.com/'+endpoint,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(6500),redirect:'error'})
- if(!r.ok)throw Error('Instagram access unavailable')
- return r.json()
-}
-async function feed(token){
- const account=await graph('me?fields=username',token)
- if(account.username?.toLowerCase()!=='jbnunicorns')throw Error('Wrong Instagram account')
- const result=await graph('me/media?limit=12&fields=media_type,media_url,thumbnail_url,permalink,caption,timestamp',token)
- return result.data.map(p=>({url:p.permalink,image:p.media_type==='VIDEO'?p.thumbnail_url:p.media_url,caption:(p.caption||'').slice(0,180),date:p.timestamp}))
- .filter(p=>/^https:\/\/(www\.)?instagram\.com\/(p|reel|tv)\//.test(p.url)&&p.image?.startsWith('https://'))
- .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,4)
-}
-async function save(token){
- await put(path,JSON.stringify({token,saved:Date.now()}),{access,allowOverwrite:true,contentType:'application/json'})
+const {get,put,head,BlobNotFoundError,BlobPreconditionFailedError}=require('@vercel/blob')
+const path='chapter/instagram-posts.json',access='private'
+function canonical(raw){
+ if(typeof raw!=='string'||raw.length>2048)return
+ try{
+  const u=new URL(raw.trim())
+  if(u.protocol!=='https:'||!['instagram.com','www.instagram.com','m.instagram.com'].includes(u.host))return
+  const match=u.pathname.match(/^\/(?:jbnunicorns\/)?(p|reel|reels|tv)\/([a-zA-Z0-9_-]{5,64})\/?$/)
+  if(match)return 'https://www.instagram.com/'+(match[1]==='reels'?'reel':match[1])+'/'+match[2]+'/'
+ }catch{}
 }
 module.exports=async(req,res,admin)=>{
- if(req.method==='POST'&&admin){
-  const token=req.body?.token?.trim()
-  if(!token)return res.status(400).json({error:'Enter a long-lived Instagram access token.'})
-  try{
-   const posts=await feed(token)
-   await save(token)
-   return res.json({count:posts.length})
-  }catch{return res.status(400).json({error:'Connection failed. Check the @jbnunicorns token and Instagram media permissions.'})}
- }
- if(req.method!=='GET')return res.status(405).end()
+ if(req.method!=='GET'&&(!admin||req.method!=='POST'))return res.status(403).json({error:'Sign in to edit posts.'})
+ const conflict=()=>res.status(409).json({error:'The posts changed. Reopen Instagram and try again.'})
  try{
+  const meta=req.method==='POST'?await head(path).catch(e=>{if(e instanceof BlobNotFoundError)return null;throw e}):null
   const item=await get(path,{access,useCache:false})
-  if(!item)return res.json({posts:[]})
-  let {token,saved}=await new Response(item.stream).json()
-  if(Date.now()-saved>30*day){
-   try{
-    const r=await fetch('https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token='+encodeURIComponent(token),{redirect:'error',signal:AbortSignal.timeout(4500)})
-    const fresh=await r.json()
-    if(r.ok&&fresh.access_token){await save(fresh.access_token);token=fresh.access_token}
-   }catch{}
-  }
-  const posts=await feed(token)
-  res.setHeader('Cache-Control','public, max-age=30, s-maxage=300')
-  return res.json({posts})
- }catch{return res.status(503).json({posts:[]})}
+  const posts=item?await new Response(item.stream).json():[]
+  if(req.method==='GET')return res.json({posts})
+  if(!!meta!==!!item||JSON.stringify(req.body.previous)!==JSON.stringify(posts))return conflict()
+  const url=canonical(req.body.url)
+  if(!url)return res.status(400).json({error:'Paste a direct Instagram post or Reel link, such as https://www.instagram.com/p/POST_ID/'})
+  const updated=posts.filter(link=>link.split('/')[4]!==url.split('/')[4])
+  if(!req.body.remove)updated.unshift(url)
+  updated.length=Math.min(updated.length,4)
+  await put(path,JSON.stringify(updated),{access,contentType:'application/json',allowOverwrite:!!meta,...(meta?{ifMatch:meta.etag}:{})})
+  return res.json({posts:updated})
+ }catch(e){if(e instanceof BlobPreconditionFailedError||e.name==='BlobAlreadyExistsError')return conflict();throw e}
 }

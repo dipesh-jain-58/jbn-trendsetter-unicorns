@@ -186,10 +186,11 @@ html.playing,html.playing body{overflow:hidden!important}
 .igFeed{padding:48px var(--pad);background:var(--soft)}
 .igFeed>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .igFeed h2{margin:0}.igFeed a{font-weight:750;color:var(--blue)}
-#igPosts:not([hidden]){display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:32px}
-#igPosts a{border-radius:16px;overflow:hidden;aspect-ratio:4/5;background:var(--bg)}
-#igPosts img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
-#igPosts a:hover img{transform:scale(1.04)}
+#igPosts:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:32px}
+#igPosts article{min-width:0;display:flex;flex-direction:column;gap:12px}
+#igPosts .instagram-media{width:100%!important;min-width:0!important;margin:0!important;border-radius:14px!important}
+#igPosts a{font-size:14px}
+@media(max-width:1550px){#igPosts:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));max-width:1080px;margin-inline:auto}}
 @media(max-width:1200px){.igLink{margin-right:-6px}}
-@media(max-width:760px){.igLink{width:34px;margin-right:-4px}#igPosts:not([hidden]){grid-template-columns:repeat(2,1fr);gap:12px}}
+@media(max-width:760px){.igLink{width:34px;margin-right:-4px}#igPosts:not([hidden]){grid-template-columns:1fr;gap:24px;max-width:540px}}
 @media(max-width:440px){header .brand strong{display:none}}

@@ -330,25 +330,34 @@ if(destination&&animate){
 }
 
 if($('#igPosts')){
- const refreshPosts=async()=>{
+ let last=''
+ async function refreshPosts(){
   if(document.hidden)return
   try{
    const response=await fetch('/api/members?instagram=1')
    if(!response.ok)return
    const {posts}=await response.json(),box=$('#igPosts')
-   const links=posts.slice(0,4).map((post,i)=>{
-    const link=el('a'),img=new Image()
-    link.href=post.url;link.target='_blank';link.rel='noopener noreferrer'
-    img.alt=post.caption||'Instagram post '+(i+1)+' by @jbnunicorns'
-    img.src=post.image;img.loading='lazy'
-    img.onerror=()=>link.remove()
-    link.append(img);return link
-   })
-   box.replaceChildren(...links);box.hidden=!links.length
-   window.ScrollTrigger?.refresh()
+   if(last===posts.join())return
+   last=posts.join()
+   box.replaceChildren();box.hidden=!posts.length
+   for(const url of posts.slice(0,4)){
+    const card=el('article'),quote=el('blockquote')
+    quote.className='instagram-media'
+    quote.dataset.instgrmPermalink=url;quote.dataset.instgrmVersion='14'
+    const link=el('a','View on Instagram ↗')
+    link.href=url;link.target='_blank';link.rel='noopener noreferrer'
+    card.append(quote,link);box.append(card)
+   }
+   if(window.instgrm)window.instgrm.Embeds.process()
+   else if(posts.length&&!$('#instagramScript')){
+    const script=document.createElement('script')
+    script.src='https://www.instagram.com/embed.js';script.async=true;script.id='instagramScript'
+    script.onload=()=>window.instgrm?.Embeds.process()
+    document.head.append(script)
+   }
   }catch{}
  }
  refreshPosts()
- setInterval(refreshPosts,300000)
  document.addEventListener('visibilitychange',refreshPosts)
+ setInterval(refreshPosts,300000)
 }

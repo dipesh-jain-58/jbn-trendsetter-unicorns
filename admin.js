@@ -174,25 +174,36 @@ async function edit(i,source){
  $('#editor').onsubmit=e=>{e.preventDefault();commit(false)}
  $('#remove').onclick=()=>{if(confirm('Delete '+(source.name||source.title)+' from the website?'))commit(true)}
 }
-$('#instagram').onclick=()=>{
- $('dialog h2').textContent='Connect @jbnunicorns'
- fields.replaceChildren(el('p','Use a long-lived Instagram User access token from Meta for the Business or Creator account @jbnunicorns. It needs instagram_business_basic permission. Do not enter your Instagram password.'))
- const link=el('a','Open Meta for Developers ↗')
- link.href='https://developers.facebook.com/apps/';link.target='_blank';link.rel='noopener noreferrer'
- const label=el('label','Instagram access token'),input=el('input')
- input.type='password';input.autocomplete='off';input.required=true
- label.append(input);fields.append(link,label)
- $('#remove').hidden=true;$('#problem').textContent=''
- dialog.showModal()
- $('#editor').onsubmit=async e=>{
-  e.preventDefault();saving=true;$('#save').disabled=true;$('#problem').textContent='Connecting…'
+$('#instagram').onclick=async()=>{
+ const input=el('input'),label=el('label','Instagram post or Reel link'),list=el('div')
+ let posts=[]
+ input.type='url';input.required=true;input.placeholder='https://www.instagram.com/reel/…'
+ label.append(input)
+ $('dialog h2').textContent='Instagram · @jbnunicorns'
+ fields.replaceChildren(el('p','Copy a public post link from Instagram and paste it here. The four most recently added links appear on Home, newest first. Adding a fifth replaces the oldest.'),label,list)
+ $('#remove').hidden=true;$('#save').textContent='Add post';$('#problem').textContent=''
+ dialog.showModal();dialog.scrollTop=0
+ dialog.addEventListener('close',()=>{$('#save').textContent='Save changes'},{once:true})
+ async function sync(url,remove=false){
+  if(saving)return
+  saving=true;$('#save').disabled=true;$('#problem').textContent=''
   try{
-   const response=await fetch('/api/members?instagram=1',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({token:input.value})})
+   const response=await fetch('/api/members?instagram=1',{method:url?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:url?JSON.stringify({url,remove,previous:posts}):undefined})
    const result=await response.json()
-   if(!response.ok)throw Error(result.error||'Connection failed.')
-   $('#problem').textContent='';fields.replaceChildren(el('p','Connected @jbnunicorns. '+result.count+' recent posts available.'));$('#save').hidden=true
+   if(!response.ok)throw Error(result.error||'Could not load posts.')
+   posts=result.posts
+   if(!remove)input.value=''
+   list.replaceChildren(el('h3','On the homepage · '+posts.length+' / 4'))
+   for(const link of posts){
+    const row=el('div'),a=el('a',link.replace('https://www.instagram.com/','')),del=el('button','Remove')
+    row.className='postRow';a.href=link;a.target='_blank';a.rel='noopener noreferrer'
+    del.type='button';del.onclick=()=>{if(confirm('Remove this link from the homepage?'))sync(link,true)}
+    row.append(a,del);list.append(row)
+   }
+   if(url){$('#toast').textContent=remove?'Post removed':'Homepage updated';$('#toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,2500)}
   }catch(e){$('#problem').textContent=e.message}
-  finally{input.value='';saving=false;$('#save').disabled=false}
+  finally{saving=false;$('#save').disabled=false}
  }
- dialog.addEventListener('close',()=>{input.value='';$('#save').hidden=false},{once:true})
+ $('#editor').onsubmit=e=>{e.preventDefault();sync(input.value.trim())}
+ await sync()
 }
