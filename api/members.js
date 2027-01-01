@@ -1,13 +1,26 @@
 const {get,put,head,BlobNotFoundError,BlobPreconditionFailedError}=require('@vercel/blob')
-const {createHash,timingSafeEqual,randomUUID}=require('node:crypto')
+const {createHmac,scrypt,timingSafeEqual,randomUUID}=require('node:crypto')
 const path='chapter/site-v1.json'
 const access='private'
 const idPattern=/^[a-z0-9-]{1,100}$/
 const photoPattern=/^(?:portraits\/[\w-]+|team|emblem|rd|hosa|chhajer)\.webp$|^\/api\/members\?image=[a-f0-9-]{36}$/
+const config=JSON.parse(process.env.CHAPTER_LOGIN||'{}')
+const derive=require('node:util').promisify(scrypt)
+function sign(payload){
+ return createHmac('sha256',config.secret).update(payload).digest('base64url')
+}
+async function login(req,res){
+ const {username,password}=req.body||{}
+ const invalid=()=>res.status(401).json({error:'Incorrect username or password.'})
+ if(!config.secret||typeof password!=='string'||password.length>256)return invalid()
+ const hash=await derive(password,config.salt,64,{N:32768,maxmem:67108864})
+ if(!timingSafeEqual(hash,Buffer.from(config.hash,'hex'))||username!=='unicorn')return invalid()
+ const payload=(Date.now()+4*3600000)+'.'+randomUUID()
+ return res.json({token:payload+'.'+sign(payload)})
+}
 function authorized(req){
- const digest=Buffer.from(process.env.UNICORNS_ADMIN_HASH||'','hex')
- const key=req.headers.authorization?.match(/^Bearer ([\w-]{43})$/)?.[1]
- return !!key&&digest.length===32&&timingSafeEqual(digest,createHash('sha256').update(key).digest())
+ const match=req.headers.authorization?.match(/^Bearer ((\d{13})\.[a-f0-9-]{36})\.([a-zA-Z0-9_-]{43})$/)
+ return !!(config.secret&&match&&Number(match[2])>Date.now()&&timingSafeEqual(Buffer.from(match[3]),Buffer.from(sign(match[1]))))
 }
 async function initial(){
  const url=new URL(process.env.EDGE_CONFIG)
@@ -41,8 +54,9 @@ function publicData(data){
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store')
  res.setHeader('X-Robots-Tag','noindex')
+ if(req.method==='POST'&&req.query.login==='1')return login(req,res)
  const admin=authorized(req)
- if((req.method!=='GET'||req.query.admin||req.headers.authorization)&&!admin)return res.status(401).json({error:'Enter the admin key.'})
+ if((req.method!=='GET'||req.query.admin||req.headers.authorization)&&!admin)return res.status(401).json({error:'Please sign in again.'})
  try{
   if(req.method==='GET'&&req.query.image){
    if(!/^[0-9a-f-]{36}$/.test(req.query.image))return res.status(404).end()

@@ -19,17 +19,22 @@ async function request(method='GET',body){
 }
 $('#login').onsubmit=async e=>{
  e.preventDefault()
- key=$('#key').value.trim()
+ $('#login button').disabled=true
  $('#error').textContent='Signing in…'
  try{
+  const response=await fetch('/api/members?login=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('#username').value.trim(),password:$('#password').value})})
+  const auth=await response.json()
+  if(!response.ok||!auth.token)throw Error(auth.error||'Sign-in failed.')
+  key=auth.token
   const result=await request()
   map=await fetch('portraits/map.json').then(r=>r.json())
   data=result.data;revision=result.revision
   for(const [id,name,description] of groups)if(!data.categories.some(g=>g.id===id))data.categories.push({id,name,description})
-  $('#key').value='';$('#error').textContent=''
+  $('#error').textContent=''
   $('#gate').hidden=true;$('#studio').hidden=false
   show('members')
  }catch(e){key='';$('#error').textContent=e.message}
+ finally{$('#password').value='';$('#login button').disabled=false}
 }
 $('#logout').onclick=()=>location.reload()
 window.addEventListener('pagehide',()=>{key='';data=null;$('#studio').hidden=true;fields.replaceChildren()})
