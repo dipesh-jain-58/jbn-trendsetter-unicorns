@@ -160,7 +160,7 @@ html.playing,html.playing body{overflow:hidden!important}
 .passage{position:fixed;inset:0;display:none;z-index:9999;place-items:center;background:radial-gradient(circle,#101c39,#02040b 65%)}
 .passage img{width:min(28vw,24vh)}
 @media(prefers-reduced-motion:reduce){.nextPage small{display:none}}
-.cards.flow a{touch-action:pinch-zoom}
+.cards.flow{touch-action:pinch-zoom;overflow-anchor:none}
 .directory .cards:not(.flow){grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 24px}
 .directory .cards:not(.flow) .photo{aspect-ratio:1.05;transform:none}
 .directory .cards:not(.flow) img{transform:none}

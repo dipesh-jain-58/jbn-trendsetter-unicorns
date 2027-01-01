@@ -8,7 +8,7 @@ if(animate){
  gsap.registerPlugin(ScrollTrigger)
  ScrollTrigger.batch('.strip a,footer a',{once:true,start:'top 98%',onEnter:items=>gsap.from(items,{y:12,opacity:0,stagger:.08,duration:.5})})
  if(page!=="members"&&window.Lenis&&matchMedia('(pointer:fine)').matches){
- const scroll=new Lenis({duration:1.05,prevent:node=>node.matches?.(".flow a")})
+ const scroll=new Lenis({duration:1.05,prevent:node=>node.matches?.(".cards.flow")})
  scroll.on("scroll",ScrollTrigger.update)
  gsap.ticker.add(t=>scroll.raf(t*1000))
  }
@@ -185,10 +185,10 @@ async function render(){
    if(Math.abs(amount)<3||now-last<280)return
    last=now;move(Math.sign(amount))
   }
-  // Scope member gestures to the portraits and their captions.
+  // Use the stationary carousel so gaps between moving cards also capture gestures.
   window.addEventListener('wheel',e=>{
    if(!browsing()||e.ctrlKey)return
-   if(!e.target.closest('.flow a')){
+   if(!e.target.closest('.cards.flow')){
     if(scrollY<=0&&e.deltaY<0)gesture(e.deltaY)
     return
    }
@@ -199,7 +199,7 @@ async function render(){
   },{capture:true,passive:false})
   window.addEventListener('touchstart',e=>{
    swipe=null
-   if(!browsing()||e.touches.length!==1||!e.target.closest('.flow a'))return
+   if(!browsing()||e.touches.length!==1||!e.target.closest('.cards.flow'))return
    swipe=e.touches[0]
   },{passive:true})
   window.addEventListener('touchmove',e=>{
@@ -305,9 +305,9 @@ if(destination&&animate){
  }
  window.addEventListener('scroll',()=>{if(!bottom()&&amount&&!leaving)fill(0)},{passive:true})
  window.addEventListener('wheel',e=>{
-  if(!e.ctrlKey&&!e.target.closest('.flow a')&&e.deltaY>0)push(Math.min(.34,e.deltaY*(e.deltaMode?32:1)/360))
+  if(!e.ctrlKey&&!e.target.closest('.cards.flow')&&e.deltaY>0)push(Math.min(.34,e.deltaY*(e.deltaMode?32:1)/360))
  },{passive:true})
- window.addEventListener('touchstart',e=>{touchStart=bottom()&&!e.target.closest(".flow a")?e.touches[0].clientY:null},{passive:true})
+ window.addEventListener('touchstart',e=>{touchStart=bottom()&&!e.target.closest(".cards.flow")?e.touches[0].clientY:null},{passive:true})
  window.addEventListener('touchmove',e=>{
   if(touchStart==null)return
   const y=e.touches[0].clientY
