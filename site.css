@@ -162,8 +162,15 @@ html.playing,html.playing body{overflow:hidden!important}
 @media(prefers-reduced-motion:reduce){.nextPage small{display:none}}
 .cards.flow{touch-action:pinch-zoom;overflow-anchor:none}
 .directory .cards:not(.flow){grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 24px}
-.directory .cards:not(.flow) .photo{aspect-ratio:1.05;transform:none}
-.directory .cards:not(.flow) img{transform:none}
+.directory .cards:not(.flow) .photo{aspect-ratio:1.05}
 .directory .cards:not(.flow) h3{font-size:clamp(18px,1.55vw,25px);margin:16px 0 6px;letter-spacing:-.035em}
 @media(max-width:900px){.directory .cards:not(.flow){grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 16px}}
 @media(max-width:640px){.directory .cards:not(.flow){grid-template-columns:1fr;gap:32px}}
+.directory .cards:not(.flow) a:focus-visible h3{color:var(--red)}
+@media(prefers-reduced-motion:no-preference){
+ .directory .cards:not(.flow) a:focus-visible .photo{transform:translateY(-4px);box-shadow:0 16px 32px #00385624}
+ .directory .cards:not(.flow) a:focus-visible img{transform:scale(1.04)}
+}
+@media(prefers-reduced-motion:reduce),(hover:none){
+ .directory .cards:not(.flow) a:hover :is(.photo,img){transform:none}
+}
