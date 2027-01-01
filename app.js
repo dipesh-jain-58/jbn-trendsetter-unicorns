@@ -97,69 +97,13 @@ async function render(){
  $('#person').append(photo(m),div);return
  }
  const filter=$('#category')
- let limit=12
  if(filter){
  for(const g of groups)filter.add(new Option(g[1]+' ('+rows.filter(m=>matches(m,g)).length+')',g[0]))
  if(groups.some(g=>g[0]===params.get('category')))filter.value=params.get('category')
  $('input').value=params.get('q')||''
- limit=Math.max(12,Math.min(rows.length,Number(params.get('limit'))||12))
- filter.onchange=()=>{limit=12;draw()}
- }
- let slider,gridMode=!!history.state?.gridMode
- const deck=$('.deck'),layout=$('#layout')
- function clearSlider(){
-  slider?.revert();if(layout)layout.hidden=true
-  slider=null
-  deck?.classList.remove('sliding')
- }
- function setupSlider(grid){
-  if(!deck||!animate)return
-  slider=gsap.matchMedia()
-  slider.add('(prefers-reduced-motion:no-preference)',()=>{
-   deck.classList.add('sliding')
-   const distance=()=>grid.scrollWidth-grid.clientWidth
-   if(distance()<2||deck.offsetHeight>innerHeight-32){
-    deck.classList.remove('sliding')
-    layout.hidden=true
-    return
-   }
-   layout.hidden=false
-   layout.textContent=gridMode?'Slider view':'Grid view'
-   if(gridMode){deck.classList.remove('sliding');return}
-   const timeline=gsap.timeline({defaults:{ease:'none'},scrollTrigger:{
-    trigger:deck,pin:true,start:'center center',end:()=>'+='+distance()*.78,
-    scrub:true,invalidateOnRefresh:true,anticipatePin:1
-   }})
-   timeline.to(grid,{x:()=>-distance()},0)
-    .fromTo($('.meter i'),{scaleX:()=>grid.clientWidth/grid.scrollWidth},{scaleX:1},0)
-   const focus=e=>{
-    if(!e.target.matches(':focus-visible'))return
-    const st=timeline.scrollTrigger
-    const fraction=Math.min(1,e.target.offsetLeft/distance())
-    window.scrollTo(0,st.start+fraction*(st.end-st.start))
-   }
-   grid.addEventListener('focusin',focus)
-   return ()=>{layout.hidden=true;grid.removeEventListener('focusin',focus);deck.classList.remove('sliding')}
-  })
-  ScrollTrigger.refresh()
- }
- if(layout){
-  layout.onclick=()=>{
-   gridMode=!gridMode
-   clearSlider()
-   setupSlider($('.cards'))
-   deck.scrollIntoView({block:'start'})
-  }
-  let timer,width=innerWidth
-  window.addEventListener('resize',()=>{
-   if(innerWidth===width)return
-   width=innerWidth
-   clearTimeout(timer)
-   timer=setTimeout(()=>{clearSlider();setupSlider($('.cards'))},150)
-  })
+ filter.onchange=draw
  }
  function draw(){
- clearSlider()
  const query=$('input')?.value.trim().toLowerCase()||''
  const group=groups.find(g=>g[0]===filter?.value)
  const found=page==='leadership'?rows.filter(m=>roles[slug(m)]):rows.filter(m=>(!group||matches(m,group))&&[m.name,m.company,m.category,...groups.filter(g=>matches(m,g)).map(g=>g[1])].join(' ').toLowerCase().includes(query))
@@ -167,25 +111,23 @@ async function render(){
  const state=new URLSearchParams()
  if(group)state.set('category',group[0])
  if(query)state.set('q',$('input').value)
- if(limit>12)state.set('limit',limit)
  if(location.protocol!=='file:')history.replaceState(history.state,'','members.html'+(state.size?'?'+state:''))
  }
  const grid=$('.cards');grid.replaceChildren()
- for(const m of found.slice(0,limit)){
+ for(const m of found){
  const a=el('a');a.href='profile.html?id='+slug(m)
  if(filter){
- const back=new URLSearchParams({category:filter.value,q:$('input').value,limit:String(limit)})
+ const back=new URLSearchParams({category:filter.value,q:$('input').value})
  a.href+='&'+back
- a.onclick=()=>{if(location.protocol!=='file:')history.replaceState({y:scrollY,gridMode},'')}
+ a.onclick=()=>{if(location.protocol!=='file:')history.replaceState({y:scrollY},'')}
  }
  a.append(photo(m),el('h3',m.name),el('div',page==='leadership'?roles[slug(m)]:m.category),el('p',m.company))
  grid.append(a)
  }
- if($('#more')){$('#more').hidden=found.length<=limit;$('[role=status]').textContent=found.length?'Showing '+grid.children.length+' of '+found.length+' members':'No matches. Try a different name or category.'}
- if(deck)setupSlider(grid)
- else if(animate&&!query&&limit===12)gsap.from(grid.children,{opacity:0,y:24,duration:.48,stagger:.045,scrollTrigger:{trigger:grid,start:'top 95%',once:true}})
+ if(filter)$('[role=status]').textContent=found.length?found.length+(found.length===1?' member':' members'):'No matches. Try a different name or category.'
+ if(animate&&!filter)gsap.from(grid.children,{opacity:0,y:24,duration:.48,stagger:.045,scrollTrigger:{trigger:grid,start:'top 95%',once:true}})
  }
- if($('#more')){$('#more').onclick=()=>{const first=limit;limit+=12;draw();const st=window.ScrollTrigger?.getAll().find(s=>s.trigger===deck);if(st)window.scrollTo(0,st.start+document.querySelector(".cards").children[first].offsetLeft*.78)};$('input').oninput=()=>{limit=12;draw()}}
+ if(filter)$('input').oninput=draw
  draw()
  if(filter&&history.state?.y)requestAnimationFrame(()=>window.scrollTo(0,history.state.y))
 }
