@@ -37,6 +37,7 @@ async function initial(){
  brand:{logo:'emblem.webp',team:'team.webp',alt:'Karan Surana, Alpesh Shah and Deepak Gadiya'},copy:{},categories:[],sections:[]}
 }
 function validate(data){
+ if(!Array.isArray(data.events)||data.events.some(e=>typeof e?.name!=='string'||!e.name.trim()||e.name.length>200||['when','venue','description'].some(k=>e[k]!=null&&(typeof e[k]!=='string'||e[k].length>5000))))return false
  const ids=new Set()
  for(const m of data.members){
   if(!m.name?.trim()||!idPattern.test(m.id)||ids.has(m.id))return false
@@ -44,12 +45,12 @@ function validate(data){
  }
  for(const a of data.sponsors)if(!ids.has(a.member))return false
  for(const a of [...data.founders,...data.sponsors,...data.categories])if(!a.name?.trim())return false
- for(const img of [data.brand.logo,data.brand.team,...[...data.members,...data.sponsors,...data.founders,...data.sections].map(a=>a.photo)])if(img&&!photoPattern.test(img))return false
+ for(const img of [data.brand.logo,data.brand.team,...[...data.members,...data.sponsors,...data.founders,...data.sections,...data.events].map(a=>a.photo)])if(img&&!photoPattern.test(img))return false
  return true
 }
 function publicData(data){
  const {members,founders,sponsors,brand,copy,categories,sections}=data
- return {members:members.map(({id,name,company,category,leadership,photo,group})=>({id,name,company,category,leadership,photo,group})),founders,sponsors,brand,copy,categories,sections}
+ return {events:(data.events||[]).map(({name,photo,when,venue,description})=>({name,photo,when,venue,description})),members:members.map(({id,name,company,category,leadership,photo,group})=>({id,name,company,category,leadership,photo,group})),founders,sponsors,brand,copy,categories,sections}
 }
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store')
@@ -83,6 +84,7 @@ module.exports=async(req,res)=>{
   if(req.method==='PUT'){
    const {data,revision}=req.body
    if(version!==revision||!!meta!==!!blob)return res.status(409).json({error:'A newer version exists. Reload before editing.'})
+   data.events??=current?.events||[]
    if(!validate(data))return res.status(400).json({error:'Check names, images and sponsor member links.'})
    data._revision=randomUUID()
    await put(path,JSON.stringify(data),{access,contentType:'application/json',allowOverwrite:!!blob,...(blob?{ifMatch:meta.etag}:{})})

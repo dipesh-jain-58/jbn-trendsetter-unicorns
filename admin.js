@@ -3,6 +3,7 @@ const tabs={
  members:['Members','member','Edit profiles, portraits and leadership roles. Choose which details visitors can see on each profile.'],
  founders:['Founders','founder','These profiles appear on Home and Leadership.'],
  sponsors:['Sponsors','sponsor','Each logo links to a member. Add the person in Members first.'],
+ events:['Events','event','Add an event photo and details. Saved events appear on the Events page, newest additions first.'],
  categories:['Categories','category','Assign a category in Members or use automatic matching.'],
 }
 let key='',data,revision,map,tab='members',saving=false,timer
@@ -24,7 +25,7 @@ $('#login').onsubmit=async e=>{
   key=auth.token
   const result=await request()
   map=await fetch('portraits/map.json').then(r=>r.json())
-  data=result.data;revision=result.revision
+  data=result.data;data.events??=[];revision=result.revision
   for(const [id,name,description] of groups)if(!data.categories.some(g=>g.id===id))data.categories.push({id,name,description})
   $('#error').textContent=''
   $('#gate').hidden=true;$('#studio').hidden=false
@@ -57,7 +58,7 @@ function list(){
  const records=data[tab];box.dataset.kind=tab
  records.forEach((o,i)=>{
   const name=o.name||o.title
-  const desc=[o.leadership,o.category,o.company,o.role,o.person,o.description].filter(Boolean).join(' · ')
+  const desc=[o.leadership,o.category,o.company,o.role,o.person,o.when,o.venue,o.description].filter(Boolean).join(' · ')
   if(!(name+' '+desc).toLowerCase().includes(query))return
   const row=el('button'),label=el('span',name),src=imageFor(o)
   row.className='entry'
@@ -119,7 +120,20 @@ async function edit(i,source){
  dialog.showModal();dialog.scrollTop=0
  if(fresh&&['members','categories'].includes(kind))o.id=crypto.randomUUID()
   if(kind!=='categories')upload(o,'photo',kind==='sponsors'?'Sponsor logo':'Photo',imageFor(o))
-  field(o,'name',kind==='sponsors'?'Business name':'Name',required)
+  field(o,'name',kind==='events'?'Event title':kind==='sponsors'?'Business name':'Name',required)
+  if(kind==='events'){
+   field(o,'when','Date and time')
+   field(o,'venue','Venue')
+   field(o,'description','Event description',{long:true})
+   const clear=el('button','Remove picture')
+   clear.type='button'
+   clear.onclick=()=>{
+    images=[];delete o.photo
+    fields.querySelector('input[type=file]').value=''
+    fields.querySelector('img').src=data.brand.logo
+   }
+   fields.querySelector('.upload').after(clear)
+  }
   if(kind==='members'){
    field(o,'company','Company');field(o,'category','Business specialty',required)
    field(o,'group','Business category',{choices:[['','Automatic'],...data.categories.map(g=>[g.id,g.name])]})
@@ -160,7 +174,9 @@ async function edit(i,source){
      o.contact.recognition=o.notes.split('\n').filter(Boolean);delete o.notes}
    }
    if(Array.isArray(draft[kind])){
+    draft[kind]=[...data[kind]]
     if(remove)draft[kind]=data[kind].filter((_,idx)=>idx!==i)
+    else if(fresh&&kind==='events')draft.events.unshift(o)
     else if(fresh)draft[kind].push(o)
     else draft[kind][i]=o
    }
@@ -168,7 +184,7 @@ async function edit(i,source){
    revision=result.revision;data=draft;dialog.close();list()
    $('#toast').textContent='Saved to the chapter website';$('#toast').hidden=false
    clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,3500)
-  }catch(e){$('#problem').textContent=e.message;if(fresh&&draft[kind]?.at(-1)===o)draft[kind].pop()}
+  }catch(e){$('#problem').textContent=e.message;}
   finally{saving=false;$('#save').disabled=false;$('#remove').disabled=false}
  }
  $('#editor').onsubmit=e=>{e.preventDefault();commit(false)}

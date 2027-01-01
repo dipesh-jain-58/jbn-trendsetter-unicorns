@@ -47,6 +47,19 @@ function applySite(data){
    article.append(link);list.append(article)
   }
  }
+ const events=$('#chapterEvents')
+ if(events&&data.events?.length){
+  events.replaceChildren()
+  for(const event of data.events){
+   const article=el('article'),copy=el('div')
+   if(event.photo)article.append(img(event.photo,event.name))
+   if(event.when)copy.append(el('small',event.when))
+   copy.append(el('h2',event.name))
+   if(event.venue)copy.append(el('strong',event.venue))
+   if(event.description)copy.append(el('p',event.description))
+   article.append(copy);events.append(article)
+  }
+ }
  for(const item of data.sections.filter(x=>x.page===page)){
   const section=el('section');section.className='extra'
   if(item.photo)section.append(img(item.photo,item.title))
