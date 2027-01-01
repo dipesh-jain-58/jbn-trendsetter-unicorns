@@ -49,7 +49,7 @@ input:focus{box-shadow:0 0 0 6px #00bce822}
  a,button,input,.btn span,.photo,h3{transition:transform .24s var(--ease),color .2s,background-color .2s,box-shadow .25s}
  .btn:hover span{transform:translate(3px,-3px)}
  .btn:active,button:active{transform:scale(.96)}
- .cards a:hover .photo{transform:translateY(-4px);box-shadow:0 16px 32px #00385624}
+ .cards:not(.flow) a:hover .photo{transform:translateY(-4px);box-shadow:0 16px 32px #00385624}
  .strip a:hover{transform:translateY(-3px)}
  header .theme-toggle:hover{transform:rotate(18deg);background:var(--soft)}
 }
@@ -114,9 +114,9 @@ nav a:hover,.row a{box-shadow:0 2px var(--accent)}
 .partners a:last-child img{width:64px;height:56px}
 .partners a:hover{color:#ce303f}
 .sponsor-list{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin:48px 0 64px}
-.sponsor-list article{border:1px solid var(--line);border-radius:16px;padding:24px;scroll-margin-top:24px}
+.sponsor-list article{border:1px solid var(--line);--inset:24px;--radius:36px;border-radius:var(--radius);padding:var(--inset);scroll-margin-top:24px}
 .sponsor-list article:target{border-color:var(--accent);box-shadow:0 0 0 3px #20a8d330}
-.sponsor-list article>a>div{background:white;height:176px;display:grid;place-items:center;margin-bottom:24px;border-radius:12px}
+.sponsor-list article>a>div{background:white;height:176px;display:grid;place-items:center;margin-bottom:24px;border-radius:calc(var(--radius) - var(--inset) - 1px)}
 .sponsor-list img{width:90%;height:144px;object-fit:contain}
 .sponsor-list h2{font-size:26px;margin:16px 0 8px}
 .sponsor-list p{margin:0}
@@ -143,10 +143,10 @@ html.playing,html.playing body{overflow:hidden!important}
 .flowNav span{min-width:68px;text-align:center}
 .cards.flow{display:grid;grid-template-columns:100%;justify-items:center;align-items:start;isolation:isolate;overflow:clip;padding:20px 0 8px;margin:0;touch-action:pan-y pinch-zoom}
 .cards.flow{padding:32px 0 44px}
-.flow a{grid-area:1/1;width:min(60vw,37svh,330px);text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:10px 10px 18px;box-shadow:0 3px 0 var(--line),0 15px 32px -12px #001a4066;position:relative;user-select:none;transition:none;will-change:transform,opacity}
+.flow a{grid-area:1/1;width:min(60vw,37svh,330px);text-align:center;background:var(--bg);border:1px solid var(--line);--radius:24px;--inset:10px;border-radius:var(--radius);padding:var(--inset) var(--inset) 18px;box-shadow:0 3px 0 var(--line),0 15px 32px -12px #001a4066;position:relative;user-select:none;transition:none;will-change:transform,opacity}
 .flow a[hidden]{display:none}
-.flow a:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(120deg,#021435,#193351);opacity:var(--shade)}
-.flow .photo{aspect-ratio:1;border-radius:14px}
+.flow a:after{content:"";position:absolute;inset:0;border-radius:calc(var(--radius) - 1px);pointer-events:none;background:linear-gradient(120deg,#021435,#193351);opacity:var(--shade)}
+.flow .photo{aspect-ratio:1;border-radius:calc(var(--radius) - var(--inset) - 1px)}
 .flow img{-webkit-user-drag:none}
 .flow a[aria-hidden=true]:hover .photo,.flow a[aria-hidden=true]:hover img{transform:none;box-shadow:none}
 .flow h3{margin:16px 0 4px;font-size:clamp(17px,1.5vw,22px)}
