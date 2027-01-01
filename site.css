@@ -160,3 +160,4 @@ html.playing,html.playing body{overflow:hidden!important}
 .passage{position:fixed;inset:0;display:none;z-index:9999;place-items:center;background:radial-gradient(circle,#101c39,#02040b 65%)}
 .passage img{width:min(28vw,24vh)}
 @media(prefers-reduced-motion:reduce){.nextPage small{display:none}}
+body:has(.cards.flow),.cards.flow{touch-action:pinch-zoom}

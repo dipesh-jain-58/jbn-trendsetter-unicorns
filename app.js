@@ -7,7 +7,7 @@ const animate=window.gsap&&matchMedia('(prefers-reduced-motion:no-preference)').
 if(animate){
  gsap.registerPlugin(ScrollTrigger)
  ScrollTrigger.batch('.strip a,footer a',{once:true,start:'top 98%',onEnter:items=>gsap.from(items,{y:12,opacity:0,stagger:.08,duration:.5})})
- if(window.Lenis&&matchMedia('(pointer:fine)').matches){
+ if(page!=="members"&&window.Lenis&&matchMedia('(pointer:fine)').matches){
  const scroll=new Lenis({duration:1.05,prevent:node=>node.matches?.(".flow a")})
  scroll.on("scroll",ScrollTrigger.update)
  gsap.ticker.add(t=>scroll.raf(t*1000))
@@ -151,7 +151,15 @@ async function render(){
   if(focused)stage.children[index].focus({preventScroll:true})
  }
  if(filter){
-  layout.onclick=()=>{asGrid=!asGrid;arrange()}
+  function frameDirectory(){
+   if(!browsing())return
+   const bottom=controls.getBoundingClientRect().bottom
+   const top=$('.filters').getBoundingClientRect().top
+   window.scrollBy(0,Math.min(top-12,Math.max(0,bottom-innerHeight+20)))
+  }
+  layout.onclick=()=>{asGrid=!asGrid;arrange();frameDirectory()}
+  document.fonts.ready.then(()=>requestAnimationFrame(frameDirectory))
+  window.addEventListener('resize',frameDirectory)
   $('#previous').onclick=()=>move(-1)
   $('#next').onclick=()=>move(1)
   $('.directory').onkeydown=e=>{
@@ -159,14 +167,57 @@ async function render(){
     e.preventDefault();move(e.key==='ArrowLeft'?-1:1)
    }
   }
-  let last=-Infinity,origin,suppress=false
-  stage.addEventListener('wheel',e=>{
-   if(asGrid||controls.hidden||e.ctrlKey||!e.target.closest('.flow a'))return
-   const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
+  let last=-Infinity,origin,suppress=false,swipe,reverse=0,upTime=0
+  const browsing=()=>!asGrid&&!controls.hidden&&!nav.classList.contains('open')
+  function previousPage(){
+   if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1)history.back()
+   else location.assign('about.html')
+  }
+  function gesture(amount,horizontal=false){
+   const now=performance.now()
+   if(!horizontal&&amount<0){
+    reverse=(now-upTime<300?reverse:0)-amount
+    upTime=now
+    if(reverse>=64){reverse=0;previousPage()}
+    return
+   }
+   reverse=0
+   if(Math.abs(amount)<3||now-last<280)return
+   last=now;move(Math.sign(amount))
+  }
+  // Keep the viewport still even over the gaps, filters and page margins.
+  window.addEventListener('wheel',e=>{
+   if(!browsing()||e.ctrlKey)return
    e.preventDefault()
-   if(Math.abs(delta)<3||performance.now()-last<280)return
-   last=performance.now();move(Math.sign(delta))
-  },{passive:false})
+   e.stopImmediatePropagation()
+   const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY)
+   gesture((horizontal?e.deltaX:e.deltaY)*(e.deltaMode?32:1),horizontal)
+  },{capture:true,passive:false})
+  window.addEventListener('touchstart',e=>{
+   swipe=null
+   if(!browsing()||e.touches.length!==1)return
+   swipe=e.touches[0]
+  },{passive:true})
+  window.addEventListener('touchmove',e=>{
+   if(swipe===false&&e.touches.length===1){e.preventDefault();return}
+   if(!swipe||e.touches.length!==1||!browsing())return
+   const dx=swipe.clientX-e.touches[0].clientX,dy=swipe.clientY-e.touches[0].clientY
+   if(Math.abs(dx)>Math.abs(dy))return
+   e.preventDefault()
+   if(Math.abs(dy)>48){
+    swipe=false;suppress=true
+    if(dy<0)previousPage()
+    else move(1)
+   }
+  },{passive:false,capture:true})
+  window.addEventListener('keydown',e=>{
+   if(!browsing()||e.target.closest('select,input,textarea')||e.altKey||e.ctrlKey)return
+   if(['ArrowDown','PageDown','ArrowUp','PageUp'].includes(e.key)){
+    e.preventDefault()
+    if(e.key.endsWith('Up'))previousPage()
+    else gesture(100)
+   }
+  })
   stage.onpointerdown=e=>{origin=e.clientX;suppress=false}
   stage.onpointercancel=()=>{origin=null}
   stage.onpointerup=e=>{
@@ -227,7 +278,7 @@ document.addEventListener('click',event=>{
 const destination=$('.nextPage'),passage=$('.passage')
 if(destination&&animate){
  let amount=0,reset,leaving=false,touchStart
- const bottom=()=>scrollY+innerHeight>=document.documentElement.scrollHeight-3
+ const bottom=()=>!$('.cards.flow')&&scrollY+innerHeight>=document.documentElement.scrollHeight-3
  function fill(value){
   amount=Math.min(1,Math.max(0,value))
   destination.style.setProperty('--fill',amount)
