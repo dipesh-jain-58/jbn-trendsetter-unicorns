@@ -12,8 +12,8 @@ if(animate){
  scroll.on("scroll",ScrollTrigger.update)
  gsap.ticker.add(t=>scroll.raf(t*1000))
  }
- gsap.from('h1,.copy p,.actions',{y:24,opacity:0,stagger:.09,duration:.72,ease:'power3.out'})
- if($('.orb'))gsap.timeline().from('.orb',{scale:.75,opacity:0,duration:.8,ease:'power3.out'}).from('.art img',{opacity:0,y:35,duration:.8},.1)
+ if(page!=='index')gsap.from('h1',{y:24,opacity:0,duration:.72,ease:'power3.out'})
+
 }
 const slug=m=>m.id||m.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')
 const roles={'alpesh-shah':'Referral Head','karan-surana':'Referral Lead','deepak-gadiya':'Referral Secretary'}

@@ -200,3 +200,29 @@ html.playing,html.playing body{overflow:hidden!important}
 #chapterEvents article p{white-space:pre-line;margin:16px 0}
 #chapterEvents article strong{color:var(--blue)}
 @media(max-width:700px){#chapterEvents article{flex-direction:column;align-items:stretch;gap:16px}#chapterEvents article img{width:100%}}
+
+@font-face{font-family:BarlowCondensed;src:url(barlow.woff2) format('woff2');font-weight:700;font-display:swap}
+.mast{background:#dff5fa;color:#073751;text-align:center;overflow:hidden;padding-top:clamp(24px,2.5vw,48px)}
+.mastLabel{font-weight:800;letter-spacing:.15em;text-transform:uppercase;font-size:clamp(11px,.91vw,15px)}
+.mast h1{font:700 min(10.35vw,184px)/1 BarlowCondensed,sans-serif;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;margin:.045em 0 0;color:inherit}
+.mast h1 span{display:inline-block}
+.mast h1 span+span{color:#cc2140}
+.mastBody{display:grid;grid-template-columns:1fr 49% 1fr;align-items:end;width:min(88%,1560px);margin:-1.8vw auto 0;position:relative}
+.teamPhoto{margin-bottom:-9%;position:relative}
+.teamPhoto img{display:block;width:100%;height:auto}
+.mastBody p,.mastBody a{margin:0 0 min(6vw,108px);font-size:clamp(16px,1.44vw,25px);color:inherit}
+.mastBody p{text-align:left;max-width:14em;line-height:1.52;font-weight:600}
+.mastBody a{justify-self:end;display:flex;align-items:center;gap:1em;padding:0 0 .55em;border-bottom:2px solid;font-weight:800}
+.mastBody a span{font-size:1.3em;transition:transform .25s}
+.mastBody a:hover span{transform:translateX(5px)}
+.dark-mode .mast{background:#0b243e;color:#dff6ff}
+.dark-mode .mast h1 span+span{color:#ff6177}
+@media(max-width:900px){
+ .mast h1{font-size:16vw;line-height:.93;white-space:normal;margin:16px 0 0;padding-bottom:.03em}
+ .mast h1 span{display:block}
+ .mastLabel{font-size:clamp(9px,1.6vw,12px);letter-spacing:.09em;padding-inline:12px}
+ .mastBody{display:flex;flex-direction:column;align-items:center;width:100%;margin:-2vw auto 0}
+ .teamPhoto{order:-1;width:min(92%,510px);margin-bottom:0}
+ .mastBody p{margin:22px 0 14px;text-align:center;max-width:26em;width:88%}
+ .mastBody a{margin-bottom:28px}
+}

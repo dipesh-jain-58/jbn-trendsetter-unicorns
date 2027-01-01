@@ -18,7 +18,8 @@ function applySite(data){
  for(const [k,v] of Object.entries(data.copy))if(Object.hasOwn(fields,k))fields[k].textContent=v
  const {brand}=data
  document.querySelectorAll('.brand img,.passage img,link[rel=icon]').forEach(n=>n[n.tagName==='LINK'?'href':'src']=brand.logo)
- const team=document.querySelector('.art img')
+ if($('#memberCount'))$('#memberCount').textContent=data.members.length
+ const team=document.querySelector('.teamPhoto img')
  if(team){team.src=brand.team;team.alt=brand.alt}
  function img(src,name){
   const node=new Image();node.src=src||brand.logo;node.alt=name;return node
