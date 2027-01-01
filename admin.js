@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),el=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text})
 const tabs={
- members:['Members','member','Edit profiles, portraits and leadership roles. Contact details stay private.'],
+ members:['Members','member','Edit profiles, portraits and leadership roles. Choose which details visitors can see on each profile.'],
  founders:['Founders','founder','These profiles appear on Home and Leadership.'],
  sponsors:['Sponsors','sponsor','Each logo links to a member. Add the person in Members first.'],
  categories:['Categories','category','Assign a category in Members or use automatic matching.'],
@@ -144,9 +144,18 @@ async function edit(i,source){
    field(o,'company','Company');field(o,'category','Business specialty',required)
    field(o,'group','Business category',{choices:[['','Automatic'],...data.categories.map(g=>[g.id,g.name])]})
    field(o,'leadership','Leadership title · leave empty for regular members')
-   fields.append(el('h3','Private details'),el('p','Only visible here. These fields are excluded from the visitor directory.'))
+   fields.append(el('h3','Profile details'),el('p','Checked fields appear on the visitor website after saving. Uncheck any field to keep it private.'))
    const contact=o.contact??={}
-   for(const [k,label] of Object.entries({phone:'Phone',email:'Email',area:'Business area',meeting:'Meeting location',website:'Website',social:'Social accounts',role:'Chapter role'}))field(contact,k,label)
+   const visibility=o.visibility??={}
+   for(const [k,label] of Object.entries({phone:'Phone and WhatsApp',email:'Email',area:'Business area',meeting:'Meeting location',website:'Website',social:'Social accounts',description:'Business description',role:'Chapter role'})){
+    field(contact,k,label,{long:k==='description'})
+    const line=el('label',' Show on website'),check=el('input')
+    line.className='visibility';check.type='checkbox'
+    check.checked=visibility[k]!==false
+    check.onchange=()=>{visibility[k]=check.checked}
+    line.prepend(check);fields.append(line)
+   }
+   fields.append(el('h3','Private notes'))
    o.notes=(contact.recognition||[]).join('\n')
    field(o,'notes','Recognition · one per line',{long:true})
   }
@@ -171,7 +180,9 @@ async function edit(i,source){
     if(kind==='categories'&&draft.members.some(m=>m.group===o.id))throw Error('Reassign the members in this category first.')
    }else{
     for(const f of images)f.o[f.k]=(await request('POST',{image:f.image})).photo
-    if(kind==='members'){o.contact.recognition=o.notes.split('\n').filter(Boolean);delete o.notes}
+    if(kind==='members'){
+     if(o.contact.phone&&o.visibility.phone!==false&&!/^(91)?\d{10}$/.test(o.contact.phone.replace(/\D/g,'')))throw Error('Correct the phone number or uncheck Show on website for phone.')
+     o.contact.recognition=o.notes.split('\n').filter(Boolean);delete o.notes}
    }
    if(Array.isArray(draft[kind])){
     if(remove)draft[kind]=data[kind].filter((_,idx)=>idx!==i)

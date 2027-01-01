@@ -23,7 +23,7 @@ if($('form'))$('form').onsubmit=e=>{e.preventDefault();let f=e.target;window.ope
 const matches=(member,g)=>member.group?member.group===g[0]:g[3].test(member.category)
 const params=new URLSearchParams(location.search)
 async function startSite(){
- const response=await fetch('/api/members?site=1')
+ const response=await fetch('/api/members?site=1'+(page==='profile'?'&profile='+encodeURIComponent(params.get('id')||''):''))
  if(!response.ok)throw Error()
  const data=await response.json()
  applySite(data)
@@ -70,7 +70,37 @@ async function startSite(){
  btn.className='btn';btn.href=share('Hi, could you introduce me to '+m.name+' from Trendsetter Unicorns? I’m interested in '+m.category+'.')
  const sponsor=data.sponsors.find(s=>s.member===m.id)
  div.append(el('small',roles[m.id]||'Chapter member'),el('h1',m.name),el('h2',sponsor?.name||m.company),el('p',m.category))
- div.append(btn,el('p','Select a chapter contact in WhatsApp to request an introduction.'))
+ const c=data.profile||{}
+ const details=el('dl')
+ function add(label,value,href){
+  if(!value)return
+  const dd=el('dd'),item=el(href?'a':'span',value)
+  if(href)item.href=href
+  dd.append(item);details.append(el('dt',label),dd)
+ }
+ if(c.description)div.append(el('p',c.description))
+ const digits=(c.phone||'').replace(/\D/g,'')
+ const number=digits.length===10?'91'+digits:digits
+ const valid=/^91\d{10}$/.test(number)
+ if(valid)add('Phone',c.phone,'tel:+'+number)
+ if(/^[^@\s]+@[^@\s]+\.[a-z]+$/i.test(c.email||''))add('Email',c.email,'mailto:'+c.email)
+ add('Business area',c.area)
+ add('1-to-1 meeting',c.meeting)
+ if(c.website){
+  try{
+   const url=new URL(/^https?:\/\//i.test(c.website)?c.website:'https://'+c.website)
+   if(url.hostname.includes('.')&&!url.username&&!url.password)add('Website',c.website,url.href)
+  }catch{add('Website',c.website)}
+ }
+ for(const handle of (c.social||'').split(/,\s*/))add('Social',handle,/^@?[\w.]+$/.test(handle)?'https://instagram.com/'+handle.replace(/^@/,''):/^https?:\/\//i.test(handle)?handle:null)
+ if(c.role!==roles[m.id])add('Chapter role',c.role)
+ if(details.children.length)div.append(details)
+ if(valid){
+  btn.href='https://wa.me/'+number
+  btn.textContent='Message on WhatsApp ↗'
+  div.append(btn)
+ }else div.append(btn,el('p','Select a chapter contact in WhatsApp to request an introduction.'))
+
  $('#person').append(photo(m),div);return
  }
  const filter=$('#category')

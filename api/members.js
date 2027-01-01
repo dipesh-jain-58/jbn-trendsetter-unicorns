@@ -97,7 +97,20 @@ module.exports=async(req,res)=>{
    }
    return res.json({data,revision:version})
   }
-  return res.json(req.query.site?publicData(data):publicData(data).members)
+  const site=publicData(data)
+  if(!req.query.site)return res.json(site.members)
+  // Expose only the selected profile, never the contact collection.
+  const member=data.members.find(m=>m.id===req.query.profile)
+  if(member){
+   site.profile={}
+   for(const field of ['phone','email','area','meeting','website','social','description','role']){
+    const value=member.contact?.[field]
+    if(typeof value!=='string'||!value.trim()||member.visibility?.[field]===false)continue
+    if(field==='phone'&&!/^(91)?\d{10}$/.test(value.replace(/\D/g,'')))continue
+    site.profile[field]=value.trim()
+   }
+  }
+  return res.json(site)
  }catch(e){
   if(e instanceof BlobPreconditionFailedError)return res.status(409).json({error:'A newer version exists. Reload before editing.'})
   console.error('Chapter storage:',e.name)

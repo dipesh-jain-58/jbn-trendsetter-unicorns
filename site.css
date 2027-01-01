@@ -180,3 +180,4 @@ html.playing,html.playing body{overflow:hidden!important}
 #index .extra{padding-inline:var(--pad)}
 .extra img{width:100%;max-height:480px;border-radius:20px;object-fit:contain;background:var(--soft);margin-bottom:24px}
 .extra p{white-space:pre-line}
+#person dd{overflow-wrap:anywhere}
