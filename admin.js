@@ -174,3 +174,25 @@ async function edit(i,source){
  $('#editor').onsubmit=e=>{e.preventDefault();commit(false)}
  $('#remove').onclick=()=>{if(confirm('Delete '+(source.name||source.title)+' from the website?'))commit(true)}
 }
+$('#instagram').onclick=()=>{
+ $('dialog h2').textContent='Connect @jbnunicorns'
+ fields.replaceChildren(el('p','Use a long-lived Instagram User access token from Meta for the Business or Creator account @jbnunicorns. It needs instagram_business_basic permission. Do not enter your Instagram password.'))
+ const link=el('a','Open Meta for Developers ↗')
+ link.href='https://developers.facebook.com/apps/';link.target='_blank';link.rel='noopener noreferrer'
+ const label=el('label','Instagram access token'),input=el('input')
+ input.type='password';input.autocomplete='off';input.required=true
+ label.append(input);fields.append(link,label)
+ $('#remove').hidden=true;$('#problem').textContent=''
+ dialog.showModal()
+ $('#editor').onsubmit=async e=>{
+  e.preventDefault();saving=true;$('#save').disabled=true;$('#problem').textContent='Connecting…'
+  try{
+   const response=await fetch('/api/members?instagram=1',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({token:input.value})})
+   const result=await response.json()
+   if(!response.ok)throw Error(result.error||'Connection failed.')
+   $('#problem').textContent='';fields.replaceChildren(el('p','Connected @jbnunicorns. '+result.count+' recent posts available.'));$('#save').hidden=true
+  }catch(e){$('#problem').textContent=e.message}
+  finally{input.value='';saving=false;$('#save').disabled=false}
+ }
+ dialog.addEventListener('close',()=>{input.value='';$('#save').hidden=false},{once:true})
+}

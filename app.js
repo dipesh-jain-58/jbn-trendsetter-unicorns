@@ -328,3 +328,27 @@ if(destination&&animate){
   if(e.persisted){leaving=false;passage.style.display='none';fill(0)}
  })
 }
+
+if($('#igPosts')){
+ const refreshPosts=async()=>{
+  if(document.hidden)return
+  try{
+   const response=await fetch('/api/members?instagram=1')
+   if(!response.ok)return
+   const {posts}=await response.json(),box=$('#igPosts')
+   const links=posts.slice(0,4).map((post,i)=>{
+    const link=el('a'),img=new Image()
+    link.href=post.url;link.target='_blank';link.rel='noopener noreferrer'
+    img.alt=post.caption||'Instagram post '+(i+1)+' by @jbnunicorns'
+    img.src=post.image;img.loading='lazy'
+    img.onerror=()=>link.remove()
+    link.append(img);return link
+   })
+   box.replaceChildren(...links);box.hidden=!links.length
+   window.ScrollTrigger?.refresh()
+  }catch{}
+ }
+ refreshPosts()
+ setInterval(refreshPosts,300000)
+ document.addEventListener('visibilitychange',refreshPosts)
+}

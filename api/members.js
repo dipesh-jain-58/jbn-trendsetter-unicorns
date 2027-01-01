@@ -58,6 +58,7 @@ module.exports=async(req,res)=>{
  const admin=authorized(req)
  if((req.method!=='GET'||req.query.admin||req.headers.authorization)&&!admin)return res.status(401).json({error:'Please sign in again.'})
  try{
+  if(req.query.instagram==='1')return await require('../instagram.cjs')(req,res,admin)
   if(req.method==='GET'&&req.query.image){
    if(!/^[0-9a-f-]{36}$/.test(req.query.image))return res.status(404).end()
    const img=await get('chapter/'+req.query.image+'.webp',{access})
