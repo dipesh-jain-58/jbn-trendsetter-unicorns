@@ -132,3 +132,18 @@ html.playing,html.playing body{overflow:hidden!important}
 #intro button,#replay{font-size:14px;border:1px solid currentColor;padding:10px 18px;background:transparent;color:inherit}
 #intro button{position:absolute;right:5%;bottom:max(5%,env(safe-area-inset-bottom));color:white;background:#0008;border-color:#ffffff55}
 #intro button:hover,#replay:hover{background:var(--blue);color:white}
+
+.deck{scroll-margin-top:24px}
+.deckbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.deckbar p{margin:0;font-size:14px}
+#layout{background:var(--soft);color:inherit;border:1px solid var(--line);padding:10px 16px;border-radius:24px;white-space:nowrap;font:inherit;font-size:14px}
+#layout:hover{color:var(--blue)}
+.sliding .window{overflow:clip;padding:16px 0 24px}
+.sliding .cards{position:relative;display:flex;gap:24px;margin:0}
+.sliding .cards a{flex:0 0 min(34vh,calc((100% - 72px)/4));outline-offset:-2px}
+.sliding .photo{aspect-ratio:.92}
+.sliding .meter{height:4px;background:var(--line);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;transform-origin:left;background:linear-gradient(90deg,#00bfea,#1354bb,#ee183d)}
+#members #more{margin-top:32px}
+@media(max-width:1000px){.sliding .cards a{flex-basis:min(36vh,calc((100% - 48px)/3))}}
+@media(max-width:700px){.sliding .cards{gap:16px}.sliding .cards a{flex-basis:min(36vh,78%)}.deckbar p{font-size:12px}}
