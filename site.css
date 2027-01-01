@@ -161,16 +161,9 @@ html.playing,html.playing body{overflow:hidden!important}
 .passage img{width:min(28vw,24vh)}
 @media(prefers-reduced-motion:reduce){.nextPage small{display:none}}
 .cards.flow a{touch-action:pinch-zoom}
-.directory h3 b{font-weight:inherit;white-space:nowrap}
-.directory h3 span{display:inline-block}
-.directory .cards:not(.flow){grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 24px}
-.directory .cards:not(.flow) a{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
-.directory .cards:not(.flow) .photo{width:100%;aspect-ratio:1.55;transition:box-shadow .3s}
-.directory .cards:not(.flow) a>div:not(.photo){order:1;margin-top:14px;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-.directory .cards:not(.flow) h3{order:2;position:relative;margin:6px 0 0;font-size:clamp(22px,2.4vw,40px);letter-spacing:-.04em;transition:padding .32s var(--ease)}
-.directory .cards:not(.flow) p{order:3}
-.directory .cards:not(.flow) h3:before{content:'→';position:absolute;left:0;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .32s}
-.directory .cards:not(.flow) a:is(:hover,:focus-visible) h3{padding-left:1.25em}
-.directory .cards:not(.flow) a:is(:hover,:focus-visible) h3:before{opacity:1;transform:none}
-.directory .cards:not(.flow) a:hover .photo{transform:none}
-@media(max-width:640px){.directory .cards:not(.flow){grid-template-columns:1fr;gap:32px}.directory .cards:not(.flow) .photo{aspect-ratio:1.25}}
+.directory .cards:not(.flow){grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 24px}
+.directory .cards:not(.flow) .photo{aspect-ratio:1.05;transform:none}
+.directory .cards:not(.flow) img{transform:none}
+.directory .cards:not(.flow) h3{font-size:clamp(18px,1.55vw,25px);margin:16px 0 6px;letter-spacing:-.035em}
+@media(max-width:900px){.directory .cards:not(.flow){grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 16px}}
+@media(max-width:640px){.directory .cards:not(.flow){grid-template-columns:1fr;gap:32px}}

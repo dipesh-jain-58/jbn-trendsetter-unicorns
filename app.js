@@ -118,10 +118,6 @@ async function render(){
   index=n?(index+n)%n:0
   glide?.kill()
   cards.forEach((a,i)=>{
-   if(flow&&a.firstElementChild.style.transform){
-    a.firstElementChild.style.transform=''
-    a.querySelectorAll('h3 span').forEach(span=>span.style.transform='')
-   }
    a.tabIndex=flow&&i!==index?-1:0
    a.setAttribute('aria-hidden',String(flow&&i!==index))
    if(!flow){a.hidden=false;a.removeAttribute('style')}
@@ -244,45 +240,6 @@ async function render(){
    }
   },true)
  }
- // Only animate visible portraits. The spring returns to neutral when scrolling stops.
- if(filter&&animate){
-  let y=scrollY,tilt=0,raf=0,stamp=0,previous=[]
-  function updateGrid(now){
-   raf=0
-   const dt=Math.max(8,Math.min(50,now-stamp))
-   stamp=now
-   const speed=Math.max(-1,Math.min(1,(scrollY-y)/dt/2))
-   y=scrollY
-   tilt+=(speed-tilt)*(1-Math.exp(-dt/(speed?45:115)))
-   if(Math.abs(tilt)<.005&&!speed)tilt=0
-   if(stage.classList.contains('flow'))return
-   const visible=Array.from(stage.children).filter(a=>{
-    const rect=a.getBoundingClientRect()
-    return rect.bottom>-100&&rect.top<innerHeight+100
-   })
-   const directions=visible.map(card=>card.offsetLeft<innerWidth*.5?1:-1)
-   for(const card of previous){
-    if(visible.includes(card))continue
-    card.firstElementChild.style.transform=''
-    card.querySelectorAll('h3 span').forEach(span=>span.style.transform='')
-   }
-   previous=visible
-   for(const [i,card] of visible.entries()){
-    const dir=directions[i]
-    const photo=card.firstElementChild
-    photo.style.transform=tilt?'perspective(900px) rotateX('+tilt*9+'deg) rotateZ('+dir*tilt*3+'deg) scale('+(1-Math.abs(tilt)*.045)+')':''
-    const letters=card.querySelectorAll('h3 span')
-    letters.forEach((span,i)=>{
-     span.style.transform=tilt?'translateY('+Math.sin(i*.48+y*.008)*tilt*.42+'em)':''
-    })
-   }
-   if(tilt)raf=requestAnimationFrame(updateGrid)
-  }
-  window.addEventListener('scroll',()=>{
-   if(!asGrid||!matchMedia('(prefers-reduced-motion:no-preference)').matches){y=scrollY;return}
-   if(!raf)raf=requestAnimationFrame(updateGrid)
-  },{passive:true})
- }
  function draw(event){
  if(event)index=0
  const query=$('input')?.value.trim().toLowerCase()||''
@@ -303,17 +260,6 @@ async function render(){
  a.onclick=()=>{if(location.protocol!=='file:')history.replaceState({y:scrollY,index,asGrid},'')}
  }
  a.append(photo(m),el('h3',m.name),el('div',page==='leadership'?roles[slug(m)]:m.category),el('p',m.company))
- if(filter){
-  const heading=a.querySelector('h3')
-  heading.setAttribute('aria-label',m.name)
-  heading.replaceChildren()
-  for(const part of m.name.split(' ')){
-   if(heading.childNodes.length)heading.append(' ')
-   const word=el('b')
-   for(const char of part)word.append(el('span',char))
-   heading.append(word)
-  }
- }
  grid.append(a)
  }
  if(filter)arrange()
