@@ -15,24 +15,25 @@ if(animate){
  gsap.from('h1,.copy p,.actions',{y:24,opacity:0,stagger:.09,duration:.72,ease:'power3.out'})
  if($('.orb'))gsap.timeline().from('.orb',{scale:.75,opacity:0,duration:.8,ease:'power3.out'}).from('.art img',{opacity:0,y:35,duration:.8},.1)
 }
-const slug=m=>m.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')
+const slug=m=>m.id||m.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')
 const roles={'alpesh-shah':'Referral Head','karan-surana':'Referral Lead','deepak-gadiya':'Referral Secretary'}
 const el=(tag,txt)=>{let a=document.createElement(tag);a.textContent=txt||'';return a}
 const share=message=>'https://wa.me/?text='+encodeURIComponent(message)
 if($('form'))$('form').onsubmit=e=>{e.preventDefault();let f=e.target;window.open(share("Hello! I'm "+f.guest.value.trim()+". My business is "+f.work.value.trim()+". May I visit the next JBN Trendsetter Unicorns meeting? Please share the time and venue."),'_blank','noopener')}
-const groups=[
- ['services','Services','Legal, travel & consulting',/lawyer|secretary|tax|insurance|loans|financial|wealth|wellness|tours|marketing|ERP|design|architect|construction|planner|creator|choreographer|realtor|decorator|printing|influencer|artist|bespoke/i,'M3 7h18v14H3z M8 7V3h8v4 M3 11l9 3 9-3 M12 12v4'],
- ['manufacturing','Manufacturing','Castings, packaging & apparel',/manufactur|extrusion|corrugated boxes/i,'M2 21V10l7-4v5l7-4v6h1l1-10h3l1 18z M6 17h2m3 0h2m3 0h2'],
- ['import-export','Import & Export','Appliances & ingredients',/import|export/i,'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0 M12 2q-9 10 0 20Q21 12 12 2 M2 12h20'],
- ['trade','Trade & Retail','Jewellery, appliances & supplies',/dealer|pharmacy|plywood|appliances|electronics|distribut|wholesale|jewellery|furniture|pumps|essentials|savouries|wires|accessories|gifting|ingredients|disposable|hardware|mattresses|curtains|trophy|sanitaryware|fans|supplier|stationery|marble|backup|artifacts|spices|retail|glass|tiles|panels|lighting|bullion|safety/i,'M2 10l2-7h16l2 7q-2 5-5 1-2 4-5 0-3 4-5 0-3 4-5-1 M4 13v8h16v-8 M10 21v-5h4v5'],
- ['finance','Finance & Insurance','Tax, loans & investments',/insurance|tax|financial|wealth|loans|secretary/i,'M2 9l10-6 10 6H2z M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20'],
- ['property','Property & Interiors','Real estate, design & construction',/architect|plots|interior|construction|realtor|plywood|furniture|curtains|marble|tiles|glass|sanitaryware/i,'M3 21V4h11v17M14 10h7v11H2 M7 8h3m-3 4h3m-3 4h3m7-2h1m-1 3h1'],
- ['technology','Tech & Electrical','IT, electronics & solar',/electronics|ERP|computer|solar|wires|backup|electrical|motors|remotes|led tv/i,'M6 6h12v12H6z M10 10h4v4h-4z M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4'],
- ['creative','Creative & Events','Design, weddings & media',/graphic|artist|social media|wedding|decorator|choreographer|printing|gifting|trophy/i,'M3 7h4l2-3h6l2 3h4v14H3z M16 14a4 4 0 1 1-8 0 4 4 0 1 1 8 0']
-]
-const matches=(member,g)=>g[3].test(member.category)
+const matches=(member,g)=>member.group?member.group===g[0]:g[3].test(member.category)
 const params=new URLSearchParams(location.search)
-if(page==='index'){
+async function startSite(){
+ const response=await fetch('/api/members?site=1')
+ if(!response.ok)throw Error()
+ const data=await response.json()
+ applySite(data)
+ for(const m of data.members)roles[m.id]=m.leadership
+ for(const entry of data.categories){
+  const g=groups.find(g=>g[0]===entry.id)
+  if(g){g[1]=entry.name;g[2]=entry.description}
+  else groups.push([entry.id,entry.name,entry.description,/(?!)/,groups[0][4]])
+ }
+ if(page==='index'){
  const container=$('.categories')
  for(const [key,name,desc,,path] of groups){
  const card=el('a');card.href='members.html?category='+key
@@ -42,14 +43,13 @@ if(page==='index'){
  if(animate)gsap.from(container.children,{y:20,opacity:0,stagger:.05,duration:.45,scrollTrigger:{trigger:container,start:'top 96%',once:true}})
 }
 
-async function render(){
- const [r,map]=await Promise.all([fetch('/api/members'),fetch('portraits/map.json').then(r=>r.json()).catch(()=>({}))])
- if(!r.ok)throw Error()
- const rows=await r.json()
+ if(!$('.cards,#person'))return
+ const map=await fetch('portraits/map.json').then(r=>r.json()).catch(()=>({}))
+ const rows=data.members
  function photo(m){
  const box=el('div',m.name.split(' ').map(n=>n[0]).join(''));box.className='photo'
- if(map[slug(m)]){
- const img=new Image();img.alt=m.name;img.src='portraits/'+map[slug(m)]+'.webp';img.loading='lazy'
+ if(m.photo||map[slug(m)]){
+ const img=new Image();img.alt=m.name;img.src=m.photo||'portraits/'+map[slug(m)]+'.webp';img.loading='lazy'
  img.onerror=()=>img.remove();box.append(img)
  }
  return box
@@ -68,32 +68,9 @@ async function render(){
  document.title=m.name+' | JBN Unicorns'
  const div=el('div'),btn=el('a','Request an introduction ↗')
  btn.className='btn';btn.href=share('Hi, could you introduce me to '+m.name+' from Trendsetter Unicorns? I’m interested in '+m.category+'.')
- const details=el('dl')
- const add=(title,value,href)=>{
- if(!value)return
- const dd=el('dd'),item=el(href?'a':'span',value)
- if(href)item.href=href
- dd.append(item);details.append(el('dt',title),dd)
- }
- div.append(el('small',roles[slug(m)]||'Chapter member'),el('h1',m.name),el('h2',({'ritesh-jain-d':'RD Events','harish-lunia':'HOSA','kuldeep-jain':'Chhajer Properties'})[slug(m)]||m.company),el('p',m.category))
- const response=await fetch('/api/members?id='+encodeURIComponent(slug(m)),{cache:'no-store'})
- const c=response.ok?await response.json():{}
- const digits=c.phone?.replace(/\D/g,'')||''
- const phone=/^91\d{10}$/.test(digits)
- const mail=/^[^@\s]+@[^@\s]+\.\w+$/.test(c.email||'')
- add('Phone',c.phone&&c.phone+(phone?'':' · verify number'),phone?'tel:+'+digits:null)
- add('Email',c.email&&c.email+(mail?'':' · verify address'),mail?'mailto:'+c.email:null)
- add('Business area',c.area)
- add('1-to-1 meeting',c.meeting)
- add('Website',c.website,c.website?'https://'+c.website:null)
- for(const handle of c.social?.split(/,\s*/)||[])add('Social',handle,/^@?[\w.]+$/.test(handle)?'https://instagram.com/'+handle.replace(/^@/,''):null)
- add('Chapter role',c.role)
- add('Recognition',c.recognition?.join(' · '))
- div.append(details)
- if(!c.phone)div.append(el('p',map[slug(m)]?'Contact details are unavailable in this view.':'The booklet lists this member in the index only.'))
- if(phone){btn.href='https://wa.me/'+digits;btn.textContent='Message on WhatsApp ↗'}
- div.append(btn)
- if(!phone)div.append(el('p','Select a chapter contact in WhatsApp to request an introduction.'))
+ const sponsor=data.sponsors.find(s=>s.member===m.id)
+ div.append(el('small',roles[m.id]||'Chapter member'),el('h1',m.name),el('h2',sponsor?.name||m.company),el('p',m.category))
+ div.append(btn,el('p','Select a chapter contact in WhatsApp to request an introduction.'))
  $('#person').append(photo(m),div);return
  }
  const filter=$('#category')
@@ -270,7 +247,7 @@ async function render(){
  draw()
  if(filter&&history.state?.y)requestAnimationFrame(()=>window.scrollTo(0,history.state.y))
 }
-if($('.cards,#person'))render().catch(()=>($('.cards,#person').textContent='The directory is temporarily unavailable. Please try again later.'))
+startSite().catch(()=>{if($('.cards,#person'))$('.cards,#person').textContent='Directory temporarily unavailable. Please refresh.'})
 
 document.addEventListener('click',event=>{
  if(nav.classList.contains('open')&&!event.target.closest('header'))toggle.click()

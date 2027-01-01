@@ -101,7 +101,7 @@ nav a:hover,.row a{box-shadow:0 2px var(--accent)}
 .founder-pair figure>div{position:relative;aspect-ratio:1.28;overflow:hidden;background:linear-gradient(130deg,#dafaff,#62cde8);border-bottom:4px solid var(--accent)}
 .founder-pair figure:last-child>div{border-color:var(--action)}
 .founder-pair img{position:absolute;left:50%;height:96%;bottom:0;transform:translateX(-50%)}
-.founder-pair figure:last-child img{height:211%;bottom:auto;top:-23%;left:46%}
+.founder-pair figure.booklet-crop img{height:211%;bottom:auto;top:-23%;left:46%}
 .founder-pair figcaption{padding:24px;color:var(--blue)}
 .founder-pair h3{margin:0 0 8px;color:var(--ink)}
 @media(max-width:640px){.founders{padding-block:40px}.founder-pair{grid-template-columns:1fr;max-width:360px;gap:24px}.founders h2{margin-bottom:24px}}
@@ -174,3 +174,9 @@ html.playing,html.playing body{overflow:hidden!important}
 @media(prefers-reduced-motion:reduce),(hover:none){
  .directory .cards:not(.flow) a:hover :is(.photo,img){transform:none}
 }
+.partners{flex-wrap:wrap;row-gap:12px}
+.partners[hidden],.founders[hidden]{display:none}
+.extra{padding:40px 0;max-width:960px;margin:auto}
+#index .extra{padding-inline:var(--pad)}
+.extra img{width:100%;max-height:480px;border-radius:20px;object-fit:contain;background:var(--soft);margin-bottom:24px}
+.extra p{white-space:pre-line}
