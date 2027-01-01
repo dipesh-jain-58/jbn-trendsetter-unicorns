@@ -8,7 +8,7 @@ if(animate){
  gsap.registerPlugin(ScrollTrigger)
  ScrollTrigger.batch('.strip a,footer a',{once:true,start:'top 98%',onEnter:items=>gsap.from(items,{y:12,opacity:0,stagger:.08,duration:.5})})
  if(window.Lenis&&matchMedia('(pointer:fine)').matches){
- const scroll=new Lenis({duration:1.05,prevent:node=>node.matches?.(".flow .photo")})
+ const scroll=new Lenis({duration:1.05,prevent:node=>node.matches?.(".flow a")})
  scroll.on("scroll",ScrollTrigger.update)
  gsap.ticker.add(t=>scroll.raf(t*1000))
  }
@@ -105,7 +105,10 @@ async function render(){
  }
  let index=history.state?.index||0,asGrid=history.state?.asGrid??!animate
  const stage=$('.cards'),layout=$('#layout'),controls=$('.flowNav')
- function arrange(){
+ // Interpolate a single continuous position so the cards retain their spacing
+ // and change stacking order at the midpoint, including across the loop seam.
+ let glide,position={value:index}
+ function arrange(delta=0){
   const cards=Array.from(stage.children),n=cards.length
   const flow=!asGrid&&n>1
   stage.classList.toggle('flow',flow)
@@ -113,27 +116,38 @@ async function render(){
   layout.textContent=asGrid?'Cover flow':'Grid view'
   controls.hidden=!flow
   index=n?(index+n)%n:0
+  glide?.kill()
   cards.forEach((a,i)=>{
-   let d=(i-index+n)%n
-   if(d>n/2)d-=n
-   const depth=Math.abs(d)
-   a.hidden=flow&&depth>3
-   a.tabIndex=flow&&d!==0?-1:0
-   a.setAttribute('aria-hidden',String(flow&&d!==0))
-   if(!flow){a.removeAttribute('style');return}
-   if(a.hidden)return
-   a.style.zIndex=10-depth
-   a.style.setProperty('--offset',Math.sign(d)*(depth?82+46*(depth-1):0)+'%')
-   a.style.setProperty('--angle',-Math.sign(d)*(depth?42+depth*3:0)+'deg')
-   a.style.setProperty('--size',depth?1-depth*.09:1)
-   a.style.setProperty('--light',1-depth*.16)
+   a.tabIndex=flow&&i!==index?-1:0
+   a.setAttribute('aria-hidden',String(flow&&i!==index))
+   if(!flow){a.hidden=false;a.removeAttribute('style')}
   })
-  if(flow)controls.querySelector('span').textContent=(index+1)+' / '+n
+  if(!flow)return
+  controls.querySelector('span').textContent=(index+1)+' / '+n
+  const wrap=x=>x-n*Math.floor(x/n+.5)
+  function paint(){
+   cards.forEach((a,i)=>{
+    const d=wrap(i-position.value),z=Math.abs(d)
+    if(z>=3.95){if(!a.hidden)a.hidden=true;return}
+    if(a.hidden)a.hidden=false
+    const side=Math.tanh(d*1.65)
+    const x=53*side+54*d
+    const depth=170*(Math.sqrt(1+z*z)-1)+68*side*side
+    a.style.zIndex=Math.round(500-z*100)
+    a.style.transform='perspective(1050px) translate3d('+x+'%,'+(z*7)+'px,'+(-depth)+'px) rotateY('+(-47*side)+'deg)'
+    a.style.opacity=Math.min(1,3.95-z)
+    a.style.setProperty('--shade',Math.min(.52,depth/900))
+   })
+  }
+  if(!delta||!animate){position.value=index;paint();return}
+  let distance=wrap(index-position.value)
+  if(n===2&&delta>0&&distance===-1)distance=1
+  glide=gsap.to(position,{value:position.value+distance,duration:.72,ease:'power3.out',onUpdate:paint})
  }
  function move(by){
   if(!stage.classList.contains('flow'))return
   const focused=stage.contains(document.activeElement)
-  index+=by;arrange()
+  index+=by;arrange(by)
   if(focused)stage.children[index].focus({preventScroll:true})
  }
  if(filter){
@@ -147,7 +161,7 @@ async function render(){
   }
   let last=-Infinity,origin,suppress=false
   stage.addEventListener('wheel',e=>{
-   if(asGrid||controls.hidden||e.ctrlKey||!e.target.closest('.photo'))return
+   if(asGrid||controls.hidden||e.ctrlKey||!e.target.closest('.flow a'))return
    const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
    e.preventDefault()
    if(Math.abs(delta)<3||performance.now()-last<280)return
@@ -207,3 +221,49 @@ if($('.cards,#person'))render().catch(()=>($('.cards,#person').textContent='The 
 document.addEventListener('click',event=>{
  if(nav.classList.contains('open')&&!event.target.closest('header'))toggle.click()
 })
+
+// Only continued input at the bottom advances the page. Ordinary scrolling,
+// history restoration and jumping to the footer never trigger navigation.
+const destination=$('.nextPage'),passage=$('.passage')
+if(destination&&animate){
+ let amount=0,reset,leaving=false,touchStart
+ const bottom=()=>scrollY+innerHeight>=document.documentElement.scrollHeight-3
+ function fill(value){
+  amount=Math.min(1,Math.max(0,value))
+  destination.style.setProperty('--fill',amount)
+ }
+ function advance(){
+  if(leaving)return
+  leaving=true;fill(1)
+  const mark=passage.querySelector('img')
+  gsap.timeline({onComplete:()=>location.assign(destination.href)})
+   .set(passage,{display:'grid'})
+   .fromTo(passage,{clipPath:'inset(100% 0 0)'},{clipPath:'inset(0% 0 0)',duration:.4,ease:'power3.inOut'})
+   .fromTo(mark,{scale:.2,autoAlpha:0},{scale:1,autoAlpha:1,duration:.46,ease:'power3.out'},.2)
+   .to(mark,{scale:14,opacity:0,duration:.48,ease:'power3.in'},.74)
+ }
+ function push(delta){
+  if(leaving||!bottom()||delta<=0)return
+  fill(amount+delta)
+  clearTimeout(reset)
+  if(amount>=1)advance()
+  else reset=setTimeout(()=>fill(0),1300)
+ }
+ window.addEventListener('scroll',()=>{if(!bottom()&&amount&&!leaving)fill(0)},{passive:true})
+ window.addEventListener('wheel',e=>{
+  if(!e.ctrlKey&&!e.target.closest('.flow a')&&e.deltaY>0)push(Math.min(.34,e.deltaY*(e.deltaMode?32:1)/360))
+ },{passive:true})
+ window.addEventListener('touchstart',e=>{touchStart=bottom()?e.touches[0].clientY:null},{passive:true})
+ window.addEventListener('touchmove',e=>{
+  if(touchStart==null)return
+  const y=e.touches[0].clientY
+  push((touchStart-y)/120);touchStart=y
+ },{passive:true})
+ destination.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+  e.preventDefault();advance()
+ }
+ window.addEventListener('pageshow',e=>{
+  if(e.persisted){leaving=false;passage.style.display='none';fill(0)}
+ })
+}
