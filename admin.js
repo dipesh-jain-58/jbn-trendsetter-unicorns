@@ -4,11 +4,7 @@ const tabs={
  founders:['Founders','founder','These profiles appear on Home and Leadership.'],
  sponsors:['Sponsors','sponsor','Each logo links to a member. Add the person in Members first.'],
  categories:['Categories','category','Assign a category in Members or use automatic matching.'],
- brand:['Brand & photos','','Change the chapter logo and the home page team photo.'],
- pages:['Page text','','Edit existing headings, descriptions, navigation and button labels.'],
- sections:['Extra sections','section','Add text and images at the end of a page.']
 }
-const pages={shared:'Header and footer',index:'Home',about:'About',members:'Members',leadership:'Leadership',events:'Events',sponsors:'Sponsors',contact:'Contact',join:'Visit a meeting',faq:'FAQs',privacy:'Privacy',profile:'Member profile'}
 let key='',data,revision,map,tab='members',saving=false,timer
 const dialog=$('dialog'),fields=$('#fields')
 async function request(method='GET',body){
@@ -50,7 +46,6 @@ function show(id){
  $('#title').textContent=name;$('#desc').textContent=help
  $('#add').hidden=!singular;$('#add').textContent='+ Add '+singular
  $('#search').value='';$('#search').placeholder='Search '+name.toLowerCase()
- $('#search').hidden=id==='brand'
  list()
 }
 function imageFor(o){
@@ -59,10 +54,10 @@ function imageFor(o){
 function list(){
  const query=$('#search').value.trim().toLowerCase(),box=$('#items')
  box.replaceChildren()
- const records=tab==='brand'?[{...data.brand,name:'Chapter identity'}]:tab==='pages'?Object.entries(pages).map(([id,name])=>({id,name})):data[tab]
+ const records=data[tab];box.dataset.kind=tab
  records.forEach((o,i)=>{
   const name=o.name||o.title
-  const desc=[o.leadership,o.category,o.company,o.role,o.person,o.description,pages[o.page]].filter(Boolean).join(' · ')
+  const desc=[o.leadership,o.category,o.company,o.role,o.person,o.description].filter(Boolean).join(' · ')
   if(!(name+' '+desc).toLowerCase().includes(query))return
   const row=el('button'),label=el('span',name),src=imageFor(o)
   row.className='entry'
@@ -115,7 +110,7 @@ function upload(o,k,label,src){
  l.append(input);wrap.append(img,l);fields.append(wrap)
 }
 async function edit(i,source){
- const kind=tab,draft=structuredClone(data),o=kind==='brand'?draft.brand:structuredClone(source)
+ const kind=tab,draft=structuredClone(data),o=structuredClone(source)
  const fresh=i<0,required={required:true}
  images=[];fields.replaceChildren();$('#problem').textContent=''
  $('dialog h2').textContent=(fresh?'Add ':'Edit ')+(tabs[kind][1]||source.name)
@@ -123,23 +118,8 @@ async function edit(i,source){
  $('#save').disabled=true
  dialog.showModal();dialog.scrollTop=0
  if(fresh&&['members','categories'].includes(kind))o.id=crypto.randomUUID()
- if(kind==='pages'){
-  const route=source.id==='shared'?'index':source.id
-  try{
-   const html=await fetch(route+'.html').then(r=>r.text())
-   const doc=new DOMParser().parseFromString(html,'text/html')
-   for(const [k,n] of Object.entries(editable(doc))){
-    if(!k.startsWith(source.id+'-'))continue
-    draft.copy[k]??=n.textContent
-    field(draft.copy,k,n.parentElement.tagName.toLowerCase()+' · '+n.textContent.trim().slice(0,52),{long:n.length>70})
-   }
-  }catch{ $('#problem').textContent='Could not load this page.';return }
- }else if(kind==='brand'){
-  upload(o,'logo','Chapter logo',o.logo);upload(o,'team','Home page photo',o.team)
-  field(o,'alt','Photo description')
- }else{
   if(kind!=='categories')upload(o,'photo',kind==='sponsors'?'Sponsor logo':'Photo',imageFor(o))
-  if(kind!=='sections')field(o,'name',kind==='sponsors'?'Business name':'Name',required)
+  field(o,'name',kind==='sponsors'?'Business name':'Name',required)
   if(kind==='members'){
    field(o,'company','Company');field(o,'category','Business specialty',required)
    field(o,'group','Business category',{choices:[['','Automatic'],...data.categories.map(g=>[g.id,g.name])]})
@@ -165,11 +145,6 @@ async function edit(i,source){
    field(o,'member','Linked profile',{choices:[['','Choose a member'],...data.members.map(m=>[m.id,m.name])],required:true})
   }
   if(kind==='categories')field(o,'description','Description')
-  if(kind==='sections'){
-   field(o,'page','Page',{choices:Object.entries(pages).slice(1)})
-   field(o,'title','Heading',required);field(o,'text','Description',{long:true})
-  }
- }
  $('#save').disabled=false
  async function commit(remove){
   if(saving)return
